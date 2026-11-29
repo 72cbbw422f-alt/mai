@@ -7,26 +7,44 @@ public struct InboxView: View {
     @State private var undoMessage: MailMessage?
     @State private var undoIndex: Int?
     @State private var undoTitle = "Message moved"
+    @State private var isSearchPresented = false
+    @State private var searchQuery = ""
 
     public init() {}
 
     private var visibleMessages: [MailMessage] {
-        messages.filter { selectedScope.includes($0.account) }
+        messages.filter { message in
+            guard selectedScope.includes(message.account) else { return false }
+            let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !query.isEmpty else { return true }
+            return message.sender.localizedStandardContains(query)
+                || message.subject.localizedStandardContains(query)
+                || message.preview.localizedStandardContains(query)
+                || message.category.localizedStandardContains(query)
+        }
     }
 
     public var body: some View {
         VStack(spacing: 0) {
             header
+            if isSearchPresented {
+                searchField
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             accountPicker
             ScrollView {
                 LazyVStack(spacing: 0) {
                     sectionHeader
-                    ForEach(visibleMessages) { message in
-                        SwipeableMessageRow(
-                            message: message,
-                            onAction: { action in handle(action, for: message) },
-                            onOpen: { open(message) }
-                        )
+                    if visibleMessages.isEmpty {
+                        emptySearchState
+                    } else {
+                        ForEach(visibleMessages) { message in
+                            SwipeableMessageRow(
+                                message: message,
+                                onAction: { action in handle(action, for: message) },
+                                onOpen: { open(message) }
+                            )
+                        }
                     }
                 }
                 .padding(.top, 22)
@@ -58,6 +76,7 @@ public struct InboxView: View {
             }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.86), value: undoMessage != nil)
+        .animation(.easeInOut(duration: 0.2), value: isSearchPresented)
         .sheet(item: $selectedMessage) { message in
             MessageDetailView(message: message, onClose: { selectedMessage = nil })
         }
@@ -67,7 +86,7 @@ public struct InboxView: View {
     private var header: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("SUNDAY, 29 NOVEMBER")
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(1.6)
                     .foregroundStyle(MailyPalette.slate)
@@ -77,23 +96,77 @@ public struct InboxView: View {
                     .foregroundStyle(MailyPalette.ink)
             }
             Spacer()
-            Button {} label: {
-                Image(systemName: "magnifyingglass")
+            Button {
+                withAnimation {
+                    isSearchPresented.toggle()
+                    if !isSearchPresented { searchQuery = "" }
+                }
+            } label: {
+                Image(systemName: isSearchPresented ? "xmark" : "magnifyingglass")
                     .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(MailyPalette.ink)
                     .frame(width: 42, height: 42)
             }
+            .accessibilityLabel(isSearchPresented ? "Close search" : "Search messages")
             Button {} label: {
                 Image(systemName: "square.and.pencil")
                     .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(MailyPalette.cobalt)
                     .frame(width: 42, height: 42)
             }
+            .accessibilityLabel("Compose message")
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
         .padding(.bottom, 17)
         .background(MailyPalette.paper)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(MailyPalette.slate)
+            TextField("Search sender, subject or message", text: $searchQuery)
+                .font(.system(size: 14))
+                .foregroundStyle(MailyPalette.ink)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(MailyPalette.slate)
+                }
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(MailyPalette.porcelain, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(MailyPalette.rule, lineWidth: 0.8)
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 14)
+        .background(MailyPalette.paper)
+    }
+
+    private var emptySearchState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 25, weight: .light))
+                .foregroundStyle(MailyPalette.slate)
+            Text("No messages found")
+                .font(.system(size: 16, weight: .semibold, design: .serif))
+                .foregroundStyle(MailyPalette.ink)
+            Text("Try another sender, subject or keyword.")
+                .font(.system(size: 12))
+                .foregroundStyle(MailyPalette.slate)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 56)
     }
 
     private var accountPicker: some View {
