@@ -6,15 +6,18 @@ public struct MailAccountSettingsView: View {
     @Binding public var swipeConfigurations: [MailAccount: MailSwipeConfiguration]
     @Environment(\.dismiss) private var dismiss
     private let onGmailConnected: (String) -> Void
+    private let onGmailDisconnected: () -> Void
 
     public init(
         identities: Binding<[MailAccount: String]>,
         swipeConfigurations: Binding<[MailAccount: MailSwipeConfiguration]>,
-        onGmailConnected: @escaping (String) -> Void = { _ in }
+        onGmailConnected: @escaping (String) -> Void = { _ in },
+        onGmailDisconnected: @escaping () -> Void = {}
     ) {
         self._identities = identities
         self._swipeConfigurations = swipeConfigurations
         self.onGmailConnected = onGmailConnected
+        self.onGmailDisconnected = onGmailDisconnected
     }
 
     public var body: some View {
@@ -38,6 +41,7 @@ public struct MailAccountSettingsView: View {
                         },
                         onDisconnected: {
                             identities.removeValue(forKey: .gmail)
+                            onGmailDisconnected()
                         }
                     )
                 } header: {
