@@ -26,9 +26,9 @@ final class GmailOAuthConfigurationTests: XCTestCase {
         XCTAssertEqual(values["code_challenge"], "pkce-challenge")
         XCTAssertEqual(values["code_challenge_method"], "S256")
         XCTAssertEqual(values["access_type"], "offline")
-        XCTAssertTrue(values["scope"]?.contains("gmail.readonly") == true)
+        XCTAssertTrue(values["scope"]?.contains("gmail.modify") == true)
         XCTAssertFalse(values["scope"]?.contains("gmail.send") == true)
-        XCTAssertFalse(values["scope"]?.contains("gmail.modify") == true)
+        XCTAssertFalse(values["scope"]?.contains("gmail.readonly") == true)
     }
 
     func testAuthorizationURLRejectsMissingConfigurationOrPKCEValues() throws {
