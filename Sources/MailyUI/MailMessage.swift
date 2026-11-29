@@ -1,6 +1,6 @@
 import Foundation
 
-public enum MailAccount: String, CaseIterable, Identifiable {
+public enum MailAccount: String, CaseIterable, Identifiable, Codable {
     case iCloud
     case gmail
 
