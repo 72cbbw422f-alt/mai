@@ -1,13 +1,19 @@
 import SwiftUI
 
-/// Local compose experience. Sending is intentionally not exposed until a provider is connected.
+/// Compose view with real Gmail delivery. iCloud remains unavailable until its provider is implemented.
 public struct ComposeView: View {
     public let onClose: () -> Void
 
+    @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
+    @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
+    @AppStorage("maily.gmail.connectedEmail") private var gmailConnectedEmail = ""
     @State private var recipient = ""
     @State private var subject = ""
     @State private var bodyText = ""
     @State private var selectedAccount: MailAccount = .iCloud
+    @State private var isGmailConnected = false
+    @State private var isSending = false
+    @State private var statusMessage: String?
     @FocusState private var focusedField: Field?
 
     private enum Field {
@@ -26,7 +32,7 @@ public struct ComposeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     accountSelector
-                    fieldRow(label: "TO", placeholder: "Name or email address", text: $recipient)
+                    fieldRow(label: "TO", placeholder: "Email address (separate multiple with commas)", text: $recipient)
                         .focused($focusedField, equals: .recipient)
                     Divider().overlay(MailyPalette.rule)
                     fieldRow(label: "SUBJECT", placeholder: "Add a subject", text: $subject)
@@ -50,11 +56,11 @@ public struct ComposeView: View {
                         }
                     Divider().overlay(MailyPalette.rule)
                     HStack(spacing: 8) {
-                        Image(systemName: "info.circle")
-                        Text("Draft preview only. Connect an account to send email.")
+                        Image(systemName: statusMessage == nil ? "info.circle" : "exclamationmark.circle")
+                        Text(statusMessage ?? accountStatusText)
                     }
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(MailyPalette.slate)
+                    .foregroundStyle(statusMessage == nil ? MailyPalette.slate : MailyPalette.cobalt)
                     .padding(.vertical, 16)
                 }
                 .padding(.horizontal, 22)
@@ -64,6 +70,7 @@ public struct ComposeView: View {
         }
         .background(MailyPalette.paper)
         .preferredColorScheme(.light)
+        .task { restoreGmailState() }
     }
 
     private var header: some View {
@@ -100,6 +107,7 @@ public struct ComposeView: View {
                 ForEach(MailAccount.allCases) { account in
                     Button {
                         selectedAccount = account
+                        statusMessage = nil
                     } label: {
                         HStack(spacing: 7) {
                             Image(systemName: account == .iCloud ? "cloud" : "envelope")
@@ -140,6 +148,33 @@ public struct ComposeView: View {
         .padding(.vertical, 17)
     }
 
+    private var parsedRecipients: [MailAddress] {
+        recipient
+            .split(whereSeparator: { $0 == "," || $0 == ";" || $0.isNewline })
+            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .map { MailAddress(name: "", email: $0) }
+    }
+
+    private var canSend: Bool {
+        selectedAccount == .gmail &&
+        isGmailConnected &&
+        !isSending &&
+        !parsedRecipients.isEmpty &&
+        parsedRecipients.allSatisfy { $0.email.map(MailAddress.isValidEmailAddress) == true } &&
+        !subject.contains(where: \\.isNewline)
+    }
+
+    private var accountStatusText: String {
+        if selectedAccount == .iCloud {
+            return "iCloud sending is not available yet. Choose Gmail to send."
+        }
+        if !isGmailConnected {
+            return "Connect Gmail in More → Accounts before sending."
+        }
+        return "Sending from \\(gmailConnectedEmail)"
+    }
+
     private var bottomBar: some View {
         HStack(spacing: 12) {
             Button(action: onClose) {
@@ -151,22 +186,54 @@ public struct ComposeView: View {
                     .background(MailyPalette.paper, in: Capsule())
                     .overlay { Capsule().stroke(MailyPalette.rule, lineWidth: 1) }
             }
-            Button(action: onClose) {
-                Label("Send", systemImage: "paperplane.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(MailyPalette.cobalt.opacity(0.45), in: Capsule())
+            Button {
+                Task { await send() }
+            } label: {
+                HStack(spacing: 8) {
+                    if isSending { ProgressView().tint(.white) }
+                    Label(isSending ? "Sending…" : "Send", systemImage: "paperplane.fill")
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(canSend ? MailyPalette.cobalt : MailyPalette.slate.opacity(0.35), in: Capsule())
             }
-            .disabled(true)
-            .accessibilityHint("Sending is unavailable until an email account is connected.")
+            .disabled(!canSend)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .background(MailyPalette.paper)
         .overlay(alignment: .top) {
             Rectangle().fill(MailyPalette.rule).frame(height: 0.5)
+        }
+    }
+
+    private func restoreGmailState() {
+        isGmailConnected = GmailCredentialManager().hasCredentials() && !gmailConnectedEmail.isEmpty
+    }
+
+    @MainActor
+    private func send() async {
+        guard canSend,
+              let redirect = URL(string: gmailRedirectURI),
+              redirect.scheme != nil else { return }
+        isSending = true
+        statusMessage = nil
+        defer { isSending = false }
+
+        do {
+            let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+            let outgoing = MailOutgoingMessage(
+                account: .gmail,
+                to: parsedRecipients,
+                subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
+                body: bodyText
+            )
+            try await GmailProvider(configuration: configuration).send(outgoing)
+            onClose()
+        } catch {
+            statusMessage = "Could not send: \\(error.localizedDescription)"
         }
     }
 }
