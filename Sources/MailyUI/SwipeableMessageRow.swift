@@ -7,33 +7,36 @@ public struct SwipeableMessageRow: View {
     public let message: MailMessage
     public let onAction: (MailSwipeAction) -> Void
     public let onOpen: () -> Void
+    public let swipeConfiguration: MailSwipeConfiguration
 
     @State private var horizontalOffset: CGFloat = 0
 
     public init(
         message: MailMessage,
         onAction: @escaping (MailSwipeAction) -> Void,
-        onOpen: @escaping () -> Void = {}
+        onOpen: @escaping () -> Void = {},
+        swipeConfiguration: MailSwipeConfiguration = .standard
     ) {
         self.message = message
         self.onAction = onAction
         self.onOpen = onOpen
+        self.swipeConfiguration = swipeConfiguration
     }
 
     private var revealedAction: (title: String, symbol: String, tint: Color)? {
-        if horizontalOffset < -150 {
-            return ("Delete", "trash", MailyPalette.vermilion)
+        guard let action = swipeConfiguration.action(for: horizontalOffset) else { return nil }
+        let title = action == .toggleRead
+            ? (message.isUnread ? "Mark read" : "Mark unread")
+            : action.title
+        let tint: Color
+        switch action {
+        case .delete: tint = MailyPalette.vermilion
+        case .archive: tint = MailyPalette.sage
+        case .snooze: tint = MailyPalette.lilac
+        case .toggleRead: tint = MailyPalette.cobalt
+        case .star, .markImportant: tint = MailyPalette.cobalt
         }
-        if horizontalOffset < -42 {
-            return ("Archive", "archivebox", Color(red: 0.20, green: 0.43, blue: 0.31))
-        }
-        if horizontalOffset > 150 {
-            return ("Snooze", "clock", Color(red: 0.43, green: 0.32, blue: 0.57))
-        }
-        if horizontalOffset > 42 {
-            return (message.isUnread ? "Mark read" : "Mark unread", "envelope.open", MailyPalette.cobalt)
-        }
-        return nil
+        return (title, action.symbol, tint)
     }
 
     public var body: some View {
@@ -67,19 +70,7 @@ public struct SwipeableMessageRow: View {
                     horizontalOffset = min(max(value.translation.width, -210), 210)
                 }
                 .onEnded { value in
-                    let distance = value.translation.width
-                    let action: MailSwipeAction?
-                    if distance <= -150 {
-                        action = .delete
-                    } else if distance <= -52 {
-                        action = .archive
-                    } else if distance >= 150 {
-                        action = .snooze
-                    } else if distance >= 52 {
-                        action = .toggleRead
-                    } else {
-                        action = nil
-                    }
+                    let action = swipeConfiguration.action(for: value.translation.width)
 
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                         horizontalOffset = 0
