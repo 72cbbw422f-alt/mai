@@ -52,6 +52,24 @@ final class GmailMessageMapperTests: XCTestCase {
         XCTAssertFalse(mapped.isUnread)
     }
 
+    func testDecodesPlainTextBodyFromBase64URLPayload() throws {
+        let json = """
+        {
+          "id": "body-message",
+          "snippet": "Body preview",
+          "payload": {
+            "mimeType": "multipart/alternative",
+            "parts": [
+              {"mimeType": "text/html", "body": {"data": "PHA-SGVsbG8gPGI-d29ybGQ8L2I-PC9wPg"}},
+              {"mimeType": "text/plain", "body": {"data": "SGVsbG8gZnJvbSBHbWFpbCE"}}
+            ]
+          }
+        }
+        """
+        let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
+        XCTAssertEqual(GmailMessageMapper.map(message).bodyText, "Hello from Gmail!")
+    }
+
     func testProviderDeclaresReadOnlyCapabilitiesUntilSendingExists() {
         let provider = GmailProvider(
             configuration: GmailOAuthConfiguration(
