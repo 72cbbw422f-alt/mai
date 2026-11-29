@@ -100,9 +100,65 @@ public struct MailMessage: Identifiable, Equatable {
     }
 }
 
-public enum MailSwipeAction {
+public enum MailSwipeAction: String, CaseIterable, Identifiable, Codable {
     case archive
     case delete
     case toggleRead
     case snooze
+    case star
+    case markImportant
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .archive: "Archive"
+        case .delete: "Delete"
+        case .toggleRead: "Read / Unread"
+        case .snooze: "Snooze"
+        case .star: "Flag"
+        case .markImportant: "Important"
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .archive: "archivebox"
+        case .delete: "trash"
+        case .toggleRead: "envelope.open"
+        case .snooze: "clock"
+        case .star: "flag"
+        case .markImportant: "exclamationmark"
+        }
+    }
+}
+
+/// Four independently configurable actions, shared by a mailbox provider or account.
+public struct MailSwipeConfiguration: Equatable, Codable {
+    public var leftShort: MailSwipeAction
+    public var leftLong: MailSwipeAction
+    public var rightShort: MailSwipeAction
+    public var rightLong: MailSwipeAction
+
+    public init(
+        leftShort: MailSwipeAction = .archive,
+        leftLong: MailSwipeAction = .delete,
+        rightShort: MailSwipeAction = .toggleRead,
+        rightLong: MailSwipeAction = .snooze
+    ) {
+        self.leftShort = leftShort
+        self.leftLong = leftLong
+        self.rightShort = rightShort
+        self.rightLong = rightLong
+    }
+
+    public static let standard = MailSwipeConfiguration()
+
+    public func action(for translation: CGFloat) -> MailSwipeAction? {
+        if translation <= -150 { return leftLong }
+        if translation <= -52 { return leftShort }
+        if translation >= 150 { return rightLong }
+        if translation >= 52 { return rightShort }
+        return nil
+    }
 }
