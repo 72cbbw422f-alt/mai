@@ -257,8 +257,8 @@ final class MailMessageTests: XCTestCase {
         let filtered = MailReplyDraft(conversation: conversation, mode: .replyAll, identity: matchingIdentity)
         let unfiltered = MailReplyDraft(conversation: conversation, mode: .replyAll, identity: otherAccountIdentity)
 
-        XCTAssertEqual(filtered.recipients.map(\\.email), ["morgan@example.com", "alex@example.com"])
-        XCTAssertEqual(unfiltered.recipients.map(\\.email), ["morgan@example.com", "niklas@example.com", "alex@example.com"])
+        XCTAssertEqual(filtered.recipients.map(\.email), ["morgan@example.com", "alex@example.com"])
+        XCTAssertEqual(unfiltered.recipients.map(\.email), ["morgan@example.com", "niklas@example.com", "alex@example.com"])
     }
 
     func testReplyDraftAddsReplyPrefixWhenMissing() {
@@ -266,6 +266,19 @@ final class MailMessageTests: XCTestCase {
         let conversation = MailConversation(messages: [message])!
 
         XCTAssertEqual(MailReplyDraft(conversation: conversation, mode: .reply).subject, "Re: Meeting notes")
+    }
+
+    func testEmailAddressValidationRejectsMalformedAddresses() {
+        XCTAssertTrue(MailAddress.isValidEmailAddress("niklas@example.com"))
+        XCTAssertTrue(MailAddress.isValidEmailAddress("  niklas.svensson+work@example.co.uk  "))
+        XCTAssertFalse(MailAddress.isValidEmailAddress(""))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("niklas"))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("niklas@"))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("@example.com"))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("niklas@example"))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("niklas@@example.com"))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("niklas name@example.com"))
+        XCTAssertFalse(MailAddress.isValidEmailAddress("niklas..name@example.com"))
     }
 
     func testSearchDoesNotMatchUnrelatedText() {
