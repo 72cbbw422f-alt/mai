@@ -127,7 +127,27 @@ public struct GmailAPIClient {
 
     public func trashMessage(id: String) async throws {
         guard !id.isEmpty else { throw MailProviderError.invalidMessage }
-        try await post(path: "messages/\(id)/trash", body: [:])
+        try await post(path: "messages/\\(id)/trash", body: [:])
+    }
+
+    public func sendMessage(raw: String, threadID: String? = nil) async throws {
+        guard !raw.isEmpty else { throw MailProviderError.invalidMessage }
+        var body: [String: String] = ["raw": raw]
+        if let threadID, !threadID.isEmpty { body["threadId"] = threadID }
+        let token = try await accessToken()
+        let url = baseURL.appendingPathComponent("messages/send")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \\(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw MailProviderError.temporaryFailure }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 401 { throw MailProviderError.authorizationRequired }
+            throw GmailAPIError.httpStatus(http.statusCode)
+        }
     }
 
     private func post(path: String, body: [String: [String]]) async throws {
