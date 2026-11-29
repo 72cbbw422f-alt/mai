@@ -9,6 +9,7 @@ public struct InboxView: View {
     @State private var undoTitle = "Message moved"
     @State private var isSearchPresented = false
     @State private var searchQuery = ""
+    @State private var isComposePresented = false
 
     public init() {}
 
@@ -75,6 +76,11 @@ public struct InboxView: View {
         .sheet(item: $selectedMessage) { message in
             MessageDetailView(message: message, onClose: { selectedMessage = nil })
         }
+        .sheet(isPresented: $isComposePresented) {
+            ComposeView(onClose: { isComposePresented = false })
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .preferredColorScheme(.light)
     }
 
@@ -103,7 +109,7 @@ public struct InboxView: View {
                     .frame(width: 42, height: 42)
             }
             .accessibilityLabel(isSearchPresented ? "Close search" : "Search messages")
-            Button {} label: {
+            Button { isComposePresented = true } label: {
                 Image(systemName: "square.and.pencil")
                     .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(MailyPalette.cobalt)
