@@ -63,7 +63,10 @@ public struct GmailAPIClient {
     }
 
     public func listMessages(maxResults: Int = 50, pageToken: String? = nil) async throws -> GmailMessagePage {
-        var query = [URLQueryItem(name: "maxResults", value: String(min(max(maxResults, 1), 100)))]
+        var query = [
+            URLQueryItem(name: "maxResults", value: String(min(max(maxResults, 1), 100))),
+            URLQueryItem(name: "labelIds", value: "INBOX")
+        ]
         if let pageToken, !pageToken.isEmpty {
             query.append(URLQueryItem(name: "pageToken", value: pageToken))
         }
@@ -136,7 +139,7 @@ public enum GmailMessageMapper {
         } ?? ""
 
         return MailMessage(
-            id: UUID(uuidString: message.id) ?? UUID(),
+            providerMessageID: message.id,
             threadID: message.threadId,
             sender: sender.name.isEmpty ? (sender.email ?? "Unknown sender") : sender.name,
             senderEmail: sender.email,
