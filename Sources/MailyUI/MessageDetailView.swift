@@ -130,6 +130,27 @@ public struct MessageDetailView: View {
             if message.isFlagged {
                 Image(systemName: "flag.fill")
                     .foregroundStyle(MailyPalette.cobalt)
+                    .accessibilityLabel("Flagged")
+            }
+            if message.isVIP {
+                Image(systemName: "star.fill")
+                    .foregroundStyle(MailyPalette.cobalt)
+                    .accessibilityLabel("VIP sender")
+            }
+            if message.needsReply {
+                Image(systemName: "arrowshape.turn.up.left.fill")
+                    .foregroundStyle(MailyPalette.vermilion)
+                    .accessibilityLabel("Needs reply")
+            }
+            if message.isWaitingForReply {
+                Image(systemName: "hourglass")
+                    .foregroundStyle(MailyPalette.slate)
+                    .accessibilityLabel("Waiting for reply")
+            }
+            if message.isToDo {
+                Image(systemName: "checkmark.circle")
+                    .foregroundStyle(MailyPalette.slate)
+                    .accessibilityLabel("To do")
             }
         }
     }
