@@ -24,6 +24,7 @@ final class GmailMessageMapperTests: XCTestCase {
         let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
         let mapped = GmailMessageMapper.map(message)
 
+        XCTAssertEqual(mapped.providerMessageID, "gmail-message-123")
         XCTAssertEqual(mapped.threadID, "thread-abc")
         XCTAssertEqual(mapped.sender, "Alex Example")
         XCTAssertEqual(mapped.senderEmail, "alex@example.com")
