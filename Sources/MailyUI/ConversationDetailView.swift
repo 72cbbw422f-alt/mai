@@ -4,10 +4,12 @@ import SwiftUI
 public struct ConversationDetailView: View {
     public let conversation: MailConversation
     public let onClose: () -> Void
+    @State private var expandedMessageIDs: Set<UUID>
 
     public init(conversation: MailConversation, onClose: @escaping () -> Void) {
         self.conversation = conversation
         self.onClose = onClose
+        _expandedMessageIDs = State(initialValue: Set(conversation.messages.first.map { [$0.id] } ?? []))
     }
 
     public var body: some View {
@@ -45,34 +47,51 @@ public struct ConversationDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 4)
 
-                    ForEach(Array(conversation.messages.enumerated()), id: \.element.id) { index, message in
+                    ForEach(conversation.messages) { message in
+                        let isExpanded = expandedMessageIDs.contains(message.id)
                         VStack(alignment: .leading, spacing: 11) {
-                            HStack(spacing: 10) {
-                                ZStack {
-                                    Circle().fill(MailyPalette.cobalt.opacity(0.10))
-                                    Text(message.initials)
-                                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                                        .foregroundStyle(MailyPalette.ink)
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    if isExpanded {
+                                        expandedMessageIDs.remove(message.id)
+                                    } else {
+                                        expandedMessageIDs.insert(message.id)
+                                    }
                                 }
-                                .frame(width: 36, height: 36)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(message.sender)
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(MailyPalette.ink)
-                                    Text("\(message.account.title) · \(message.timeLabel)")
-                                        .font(.system(size: 11))
+                            } label: {
+                                HStack(spacing: 10) {
+                                    ZStack {
+                                        Circle().fill(MailyPalette.cobalt.opacity(0.10))
+                                        Text(message.initials)
+                                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                                            .foregroundStyle(MailyPalette.ink)
+                                    }
+                                    .frame(width: 36, height: 36)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(message.sender)
+                                            .font(.system(size: 14, weight: .semibold))
+                                            .foregroundStyle(MailyPalette.ink)
+                                        Text("\(message.account.title) · \(message.timeLabel)")
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(MailyPalette.slate)
+                                    }
+                                    Spacer()
+                                    if message.isUnread {
+                                        Circle().fill(MailyPalette.cobalt).frame(width: 7, height: 7)
+                                    }
+                                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                                        .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(MailyPalette.slate)
                                 }
-                                Spacer()
-                                if message.isUnread {
-                                    Circle().fill(MailyPalette.cobalt).frame(width: 7, height: 7)
-                                }
+                                .contentShape(Rectangle())
                             }
-                            Text(message.preview)
-                                .font(.system(size: 14))
-                                .lineSpacing(5)
-                                .foregroundStyle(MailyPalette.ink)
-                            if index < conversation.messages.count - 1 {
+                            .buttonStyle(.plain)
+                            if isExpanded {
+                                Text(message.preview)
+                                    .font(.system(size: 14))
+                                    .lineSpacing(5)
+                                    .foregroundStyle(MailyPalette.ink)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 Text("MESSAGE PREVIEW")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
                                     .tracking(1)
