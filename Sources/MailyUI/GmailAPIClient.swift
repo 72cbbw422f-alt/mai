@@ -100,7 +100,20 @@ public struct GmailAPIClient {
         return try await get(path: "messages", query: query)
     }
 
-    public func history(startHistoryID: String, pageToken: String? = nil) async throws -> GmailHistoryPage {\n        var query = [\n            URLQueryItem(name: "startHistoryId", value: startHistoryID),\n            URLQueryItem(name: "historyTypes", value: "messageAdded"),\n            URLQueryItem(name: "historyTypes", value: "labelAdded"),\n            URLQueryItem(name: "historyTypes", value: "labelRemoved"),\n            URLQueryItem(name: "historyTypes", value: "messageDeleted"),\n            URLQueryItem(name: "maxResults", value: "100")\n        ]\n        if let pageToken, !pageToken.isEmpty { query.append(URLQueryItem(name: "pageToken", value: pageToken)) }\n        return try await get(path: "history", query: query)\n    }\n\n    public func message(id: String) async throws -> GmailAPIMessage {
+    public func history(startHistoryID: String, pageToken: String? = nil) async throws -> GmailHistoryPage {
+        var query = [
+            URLQueryItem(name: "startHistoryId", value: startHistoryID),
+            URLQueryItem(name: "historyTypes", value: "messageAdded"),
+            URLQueryItem(name: "historyTypes", value: "labelAdded"),
+            URLQueryItem(name: "historyTypes", value: "labelRemoved"),
+            URLQueryItem(name: "historyTypes", value: "messageDeleted"),
+            URLQueryItem(name: "maxResults", value: "100")
+        ]
+        if let pageToken, !pageToken.isEmpty { query.append(URLQueryItem(name: "pageToken", value: pageToken)) }
+        return try await get(path: "history", query: query)
+    }
+
+    public func message(id: String) async throws -> GmailAPIMessage {
         guard !id.isEmpty else { throw MailProviderError.invalidMessage }
         return try await get(path: "messages/\(id)", query: [
             URLQueryItem(name: "format", value: "full")
@@ -195,7 +208,9 @@ public enum GmailMessageMapper {
         let plainParts = collectBodyParts(payload, mimeType: "text/plain")
         let htmlParts = plainParts.isEmpty ? collectBodyParts(payload, mimeType: "text/html") : []
         let selected = plainParts.isEmpty ? htmlParts : plainParts
-        let text = selected.joined(separator: "\\n\\n")
+        let text = selected.joined(separator: "\
+\
+")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         return plainParts.isEmpty ? stripHTML(text) : text
