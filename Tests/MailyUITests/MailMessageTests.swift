@@ -233,6 +233,34 @@ final class MailMessageTests: XCTestCase {
             "Morgan <morgan@example.com>, Alex <alex@example.com>, Jamie <jamie@example.com>")
     }
 
+    func testReplyAllExcludesConfiguredOwnAddressOnlyForMatchingAccount() {
+        let message = MailMessage(
+            threadID: "own-address",
+            sender: "Morgan",
+            senderEmail: "morgan@example.com",
+            toRecipients: [
+                MailAddress(name: "Niklas", email: "niklas@example.com"),
+                MailAddress(name: "Alex", email: "alex@example.com")
+            ],
+            subject: "Planning",
+            preview: "Latest note",
+            timeLabel: "09:30",
+            account: .gmail,
+            initials: "M",
+            category: "Personal"
+        )
+        let conversation = MailConversation(messages: [message])!
+
+        let matchingIdentity = MailAccountIdentity(account: .gmail, emailAddress: " NIKLAS@example.com ")
+        let otherAccountIdentity = MailAccountIdentity(account: .iCloud, emailAddress: "niklas@example.com")
+
+        let filtered = MailReplyDraft(conversation: conversation, mode: .replyAll, identity: matchingIdentity)
+        let unfiltered = MailReplyDraft(conversation: conversation, mode: .replyAll, identity: otherAccountIdentity)
+
+        XCTAssertEqual(filtered.recipients.map(\\.email), ["morgan@example.com", "alex@example.com"])
+        XCTAssertEqual(unfiltered.recipients.map(\\.email), ["morgan@example.com", "niklas@example.com", "alex@example.com"])
+    }
+
     func testReplyDraftAddsReplyPrefixWhenMissing() {
         let message = MailMessage(threadID: "thread-8", sender: "Sam", subject: "Meeting notes", preview: "Notes", timeLabel: "11:00", account: .iCloud, initials: "S", category: "Personal")
         let conversation = MailConversation(messages: [message])!
