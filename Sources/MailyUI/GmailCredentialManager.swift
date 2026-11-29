@@ -41,6 +41,27 @@ public struct GmailCredentialManager {
         }
     }
 
+    /// Reports whether this device can make an authenticated request now,
+    /// either with a still-valid access token or a refresh token.
+    public func hasCredentials(for account: MailAccount = .gmail) -> Bool {
+        guard account == .gmail else { return false }
+        do {
+            if let refreshToken = try store.read(for: account, kind: .refreshToken),
+               !refreshToken.isEmpty {
+                return true
+            }
+            guard let accessToken = try store.read(for: account, kind: .accessToken),
+                  !accessToken.isEmpty,
+                  let expiryString = try store.read(for: account, kind: .accessTokenExpiresAt),
+                  let expiry = TimeInterval(expiryString) else {
+                return false
+            }
+            return Date(timeIntervalSince1970: expiry).timeIntervalSince(now()) > 0
+        } catch {
+            return false
+        }
+    }
+
     /// Returns a still-valid token, or refreshes it before returning.
     public func validAccessToken(
         configuration: GmailOAuthConfiguration,
