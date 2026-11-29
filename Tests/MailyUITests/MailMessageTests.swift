@@ -37,12 +37,20 @@ final class MailMessageTests: XCTestCase {
             isUnread: true,
             isImportant: true,
             isFlagged: true,
+            isVIP: true,
+            needsReply: true,
+            isWaitingForReply: true,
+            isToDo: true,
             category: "Personal"
         )
 
         XCTAssertTrue(message.isUnread)
         XCTAssertTrue(message.isImportant)
         XCTAssertTrue(message.isFlagged)
+        XCTAssertTrue(message.isVIP)
+        XCTAssertTrue(message.needsReply)
+        XCTAssertTrue(message.isWaitingForReply)
+        XCTAssertTrue(message.isToDo)
         XCTAssertEqual(message.account, .iCloud)
     }
 
