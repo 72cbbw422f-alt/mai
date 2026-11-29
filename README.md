@@ -34,10 +34,12 @@ All actions will be customizable per account. Destructive actions must be delibe
 ## Current implementation
 
 - Light-first Swiss Editorial inbox with iCloud/Gmail account filters.
+- Live local search across sender, subject, preview and category.
 - Swipe gestures for archive, delete, read/unread and snooze in the local preview.
 - Undo affordance for local preview removals.
-- Tap-to-open message detail sheet.
-- Newsletter unsubscribe panel design, clearly marked as preview-only until provider integration.
+- Tap-to-open message detail sheet and newsletter unsubscribe preview.
+- Compose screen with explicit iCloud/Gmail sender-account selection; send remains disabled until provider integration.
+- Independent VIP, needs-reply, waiting-for-reply and to-do status indicators.
 - Swift Package tests and an iOS Simulator CI build workflow have been added.
 
 ## Important limitation
