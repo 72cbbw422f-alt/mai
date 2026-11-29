@@ -24,7 +24,7 @@
 - [ ] Account onboarding and secure credential storage
 - [ ] iCloud and Gmail account support
 - [ ] Live unified inbox and per-account inboxes
-- [ ] Threaded conversations and full MIME message rendering
+- [x] Safe conversation grouping model using provider thread IDs, scoped per account\n- [ ] Threaded inbox presentation and full MIME message rendering
 - [ ] Provider-backed draft persistence, send, reply, reply-all and forward
 - [ ] Search, folders and provider synchronization
 - [x] Per-account configurable short and long swipe actions in the local preview
