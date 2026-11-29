@@ -255,7 +255,7 @@ public enum GmailMessageMapper {
 
         let entities = [
             "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">",
-            "&quot;": "\\"", "&#39;": "'", "&apos;": "'",
+            "&quot;": "\"", "&#39;": "'", "&apos;": "'",
             "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
             "&copy;": "©", "&reg;": "®"
         ]
