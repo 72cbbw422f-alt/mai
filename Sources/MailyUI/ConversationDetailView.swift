@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Read-only threaded preview. Full message bodies will replace previews after provider integration.
+/// Thread reader with expandable messages and a local reply-draft preview.
 public struct ConversationDetailView: View {
     public let conversation: MailConversation
     public let onClose: () -> Void
-    @State private var expandedMessageIDs: Set<UUID>\n    @State private var replyDraft: MailReplyDraft?\n    @State private var isReplyPresented = false
+    @State private var expandedMessageIDs: Set<UUID>
+    @State private var replyDraft: MailReplyDraft?
+    @State private var isReplyPresented = false
 
     public init(conversation: MailConversation, onClose: @escaping () -> Void) {
         self.conversation = conversation
@@ -106,7 +108,7 @@ public struct ConversationDetailView: View {
                                 .stroke(MailyPalette.rule, lineWidth: 0.8)
                         }
                     }
-                    Text("Showing message previews. Full message content and reply actions will be connected to the mailbox provider.")
+                    Text("Showing message previews. Full message content will load after mailbox integration.")
                         .font(.system(size: 11))
                         .foregroundStyle(MailyPalette.slate)
                         .fixedSize(horizontal: false, vertical: true)
@@ -114,6 +116,7 @@ public struct ConversationDetailView: View {
                 .padding(20)
             }
             .background(MailyPalette.porcelain)
+
             bottomReplyActions
         }
         .background(MailyPalette.paper)
