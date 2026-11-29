@@ -70,6 +70,25 @@ final class GmailMessageMapperTests: XCTestCase {
         XCTAssertEqual(GmailMessageMapper.map(message).bodyText, "Hello from Gmail!")
     }
 
+    func testHTMLFallbackPreservesParagraphsDecodesEntitiesAndDropsHiddenContent() throws {
+        let json = """
+        {
+          "id": "html-message",
+          "payload": {
+            "mimeType": "text/html",
+            "body": {
+              "data": "PHA-SGVsbG8gJmFtcDsgJTIzMTY5OyA8YnI-PHN0cm9uZz5Xb3JsZDwvc3Ryb25nPjwvcD48c2NyaXB0PmFsZXJ0KCdoaWRkZW4nKTwvc2NyaXB0PjxwPk5leHQgJm5ic3A7cGFyYWdyYXBoPC9wPg"
+            }
+          }
+        }
+        """
+        let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
+        XCTAssertEqual(
+            GmailMessageMapper.map(message).bodyText,
+            "Hello & é World\\nNext paragraph"
+        )
+    }
+
     func testProviderDeclaresReadOnlyCapabilitiesUntilSendingExists() {
         let provider = GmailProvider(
             configuration: GmailOAuthConfiguration(
