@@ -15,12 +15,7 @@ public struct InboxView: View {
     private var visibleMessages: [MailMessage] {
         messages.filter { message in
             guard selectedScope.includes(message.account) else { return false }
-            let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !query.isEmpty else { return true }
-            return message.sender.localizedStandardContains(query)
-                || message.subject.localizedStandardContains(query)
-                || message.preview.localizedStandardContains(query)
-                || message.category.localizedStandardContains(query)
+            return message.matches(searchQuery: searchQuery)
         }
     }
 
