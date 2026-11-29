@@ -113,6 +113,9 @@ public struct GmailProvider: MailProvider {
             pageToken = page.nextPageToken
         } while pageToken?.isEmpty == false
 
+        // Resolve deletions after collecting every record: the aggregate
+        // messages array can also reference an ID marked deleted elsewhere.
+        changedIDs.subtract(deletedIDs)
         let ids = Array(changedIDs).sorted()
         var fetched = [MailMessage]()
         for batchStart in stride(from: 0, to: ids.count, by: 8) {
