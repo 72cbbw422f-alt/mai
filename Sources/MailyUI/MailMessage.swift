@@ -163,6 +163,60 @@ public struct MailMessage: Identifiable, Equatable {
 }
 
 
+public extension MailMessage {
+    /// Reconciles a refreshed provider snapshot with the current inbox.
+    /// Provider IDs preserve local row identity and user-defined workflow flags,
+    /// while provider-owned fields (read/star/important/body/recipients) stay fresh.
+    static func reconcilingProviderRefresh(
+        existing: [MailMessage],
+        fetched: [MailMessage],
+        account: MailAccount
+    ) -> [MailMessage] {
+        let existingByProviderID = Dictionary(
+            existing.compactMap { message -> (String, MailMessage)? in
+                guard message.account == account,
+                      let providerID = message.providerMessageID,
+                      !providerID.isEmpty else { return nil }
+                return (providerID, message)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        return fetched.map { incoming in
+            guard incoming.account == account,
+                  let providerID = incoming.providerMessageID,
+                  let previous = existingByProviderID[providerID] else { return incoming }
+            var refreshed = incoming
+            refreshed = MailMessage(
+                id: previous.id,
+                providerMessageID: incoming.providerMessageID,
+                threadID: incoming.threadID,
+                sender: incoming.sender,
+                senderEmail: incoming.senderEmail,
+                toRecipients: incoming.toRecipients,
+                ccRecipients: incoming.ccRecipients,
+                subject: incoming.subject,
+                preview: incoming.preview,
+                bodyText: incoming.bodyText,
+                timeLabel: incoming.timeLabel,
+                sentAt: incoming.sentAt,
+                account: incoming.account,
+                initials: incoming.initials,
+                isUnread: incoming.isUnread,
+                isImportant: incoming.isImportant,
+                isFlagged: incoming.isFlagged,
+                isVIP: previous.isVIP,
+                needsReply: previous.needsReply,
+                isWaitingForReply: previous.isWaitingForReply,
+                isToDo: previous.isToDo,
+                category: incoming.category
+            )
+            return refreshed
+        }
+    }
+}
+
+
 /// A provider-backed conversation. Messages are grouped only by an explicit thread ID,
 /// and only within the same account, so unrelated messages are never merged by subject.
 public struct MailConversation: Identifiable, Equatable {
