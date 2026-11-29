@@ -1,0 +1,13 @@
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "Maily",
+    platforms: [.iOS(.v17)],
+    products: [
+        .library(name: "MailyUI", targets: ["MailyUI"])
+    ],
+    targets: [
+        .target(name: "MailyUI", path: "Sources/MailyUI")
+    ]
+)
