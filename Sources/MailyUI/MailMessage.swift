@@ -49,6 +49,10 @@ public struct MailMessage: Identifiable, Equatable {
     public var isUnread: Bool
     public var isImportant: Bool
     public var isFlagged: Bool
+    public var isVIP: Bool
+    public var needsReply: Bool
+    public var isWaitingForReply: Bool
+    public var isToDo: Bool
     public var category: String
 
     /// Matches a search query against the sender, subject, preview and category.
@@ -72,6 +76,10 @@ public struct MailMessage: Identifiable, Equatable {
         isUnread: Bool = true,
         isImportant: Bool = false,
         isFlagged: Bool = false,
+        isVIP: Bool = false,
+        needsReply: Bool = false,
+        isWaitingForReply: Bool = false,
+        isToDo: Bool = false,
         category: String
     ) {
         self.id = id
@@ -84,6 +92,10 @@ public struct MailMessage: Identifiable, Equatable {
         self.isUnread = isUnread
         self.isImportant = isImportant
         self.isFlagged = isFlagged
+        self.isVIP = isVIP
+        self.needsReply = needsReply
+        self.isWaitingForReply = isWaitingForReply
+        self.isToDo = isToDo
         self.category = category
     }
 }
