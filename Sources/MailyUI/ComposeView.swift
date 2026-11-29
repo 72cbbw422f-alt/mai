@@ -131,9 +131,11 @@ public struct ComposeView: View {
             TextField(placeholder, text: text)
                 .font(.system(size: 15))
                 .foregroundStyle(MailyPalette.ink)
+                #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(label == "TO")
                 .keyboardType(label == "TO" ? .emailAddress : .default)
+                #endif
         }
         .padding(.vertical, 17)
     }
