@@ -281,6 +281,56 @@ final class MailMessageTests: XCTestCase {
         XCTAssertFalse(MailAddress.isValidEmailAddress("niklas..name@example.com"))
     }
 
+    func testAccountConnectionStoreCreatesBothDisconnectedAccounts() {
+        let store = MailAccountConnectionStore()
+
+        XCTAssertEqual(store.accounts.count, 2)
+        XCTAssertEqual(store.connection(for: .iCloud).status, .notConfigured)
+        XCTAssertEqual(store.connection(for: .gmail).status, .notConfigured)
+        XCTAssertFalse(store.connection(for: .gmail).status.canSync)
+    }
+
+    func testAccountConnectionSeparatesReplyIdentityFromAuthentication() {
+        let connection = MailAccountConnection(
+            account: .gmail,
+            emailAddress: "niklas@example.com",
+            status: .disconnected
+        )
+
+        XCTAssertTrue(connection.hasValidReplyIdentity)
+        XCTAssertFalse(connection.status.canSync)
+    }
+
+    func testAccountConnectionStoreUpdatesOnlyMatchingProvider() {
+        var store = MailAccountConnectionStore()
+        let connected = MailAccountConnection(
+            account: .gmail,
+            emailAddress: "niklas@gmail.com",
+            status: .connected,
+            lastSuccessfulSync: Date(timeIntervalSince1970: 10_000)
+        )
+
+        store.update(connected)
+
+        XCTAssertEqual(store.connection(for: .gmail), connected)
+        XCTAssertEqual(store.connection(for: .iCloud).status, .notConfigured)
+        XCTAssertTrue(store.connection(for: .gmail).status.canSync)
+    }
+
+    func testAccountConnectionStoreCodableRoundTripContainsNoCredentials() throws {
+        let store = MailAccountConnectionStore(accounts: [
+            MailAccountConnection(account: .iCloud, emailAddress: "niklas@icloud.com", status: .disconnected),
+            MailAccountConnection(account: .gmail, emailAddress: "niklas@gmail.com", status: .needsReauthentication)
+        ])
+
+        let data = try JSONEncoder().encode(store)
+        let decoded = try JSONDecoder().decode(MailAccountConnectionStore.self, from: data)
+
+        XCTAssertEqual(decoded, store)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).localizedCaseInsensitiveContains("token"))
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).localizedCaseInsensitiveContains("password"))
+    }
+
     func testSearchDoesNotMatchUnrelatedText() {
         XCTAssertFalse(makeMessage().matches(searchQuery: "airport"))
     }
