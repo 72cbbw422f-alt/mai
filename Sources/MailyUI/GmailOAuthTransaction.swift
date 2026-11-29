@@ -143,4 +143,41 @@ public struct GmailOAuthTokenClient {
         }
         return token
     }
+
+    /// Renews an access token with the refresh token stored in Keychain.
+    public func refresh(
+        refreshToken: String,
+        configuration: GmailOAuthConfiguration
+    ) async throws -> GmailOAuthTokenResponse {
+        guard configuration.isConfigured, !refreshToken.isEmpty else {
+            throw MailProviderError.authorizationRequired
+        }
+
+        var request = URLRequest(url: GmailOAuthConfiguration.tokenEndpoint)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+
+        var body = URLComponents()
+        body.queryItems = [
+            URLQueryItem(name: "client_id", value: configuration.clientID),
+            URLQueryItem(name: "refresh_token", value: refreshToken),
+            URLQueryItem(name: "grant_type", value: "refresh_token")
+        ]
+        request.httpBody = body.percentEncodedQuery?.data(using: .utf8)
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw GmailOAuthError.invalidTokenResponse
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            throw GmailOAuthError.tokenExchangeFailed(http.statusCode)
+        }
+
+        guard let token = try? JSONDecoder().decode(GmailOAuthTokenResponse.self, from: data),
+              !token.accessToken.isEmpty,
+              token.expiresIn > 0 else {
+            throw GmailOAuthError.invalidTokenResponse
+        }
+        return token
+    }
 }
