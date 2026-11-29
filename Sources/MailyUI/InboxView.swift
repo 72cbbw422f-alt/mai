@@ -283,9 +283,9 @@ public struct InboxView: View {
     private static let previewMessages: [MailMessage] = [
         MailMessage(sender: "Apple", subject: "Your receipt is ready", preview: "Thank you for your recent purchase. Your receipt is attached…", timeLabel: "09:42", account: .iCloud, initials: "A", isUnread: true, isImportant: true, category: "Receipt"),
         MailMessage(sender: "IKEA Family", subject: "A little inspiration for home", preview: "Discover this month's ideas and new arrivals…", timeLabel: "08:16", account: .gmail, initials: "I", isUnread: true, category: "Newsletter"),
-        MailMessage(sender: "Anders Svensson", subject: "About next week", preview: "I wanted to check whether Tuesday still works for you…", timeLabel: "Yesterday", account: .iCloud, initials: "AS", isUnread: false, isFlagged: true, category: "Personal"),
+        MailMessage(sender: "Anders Svensson", subject: "About next week", preview: "I wanted to check whether Tuesday still works for you…", timeLabel: "Yesterday", account: .iCloud, initials: "AS", isUnread: false, isFlagged: true, isVIP: true, needsReply: true, category: "Personal"),
         MailMessage(sender: "Netflix", subject: "New this week", preview: "A few new stories picked for your watchlist…", timeLabel: "Yesterday", account: .gmail, initials: "N", isUnread: true, category: "Updates"),
-        MailMessage(sender: "Klarna", subject: "Your monthly summary", preview: "Your latest payment overview is ready to view…", timeLabel: "Fri", account: .gmail, initials: "K", isUnread: false, isImportant: true, category: "Finance")
+        MailMessage(sender: "Klarna", subject: "Your monthly summary", preview: "Your latest payment overview is ready to view…", timeLabel: "Fri", account: .gmail, initials: "K", isUnread: false, isImportant: true, isToDo: true, category: "Finance")
     ]
 }
 
