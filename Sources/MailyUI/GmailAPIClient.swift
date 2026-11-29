@@ -227,6 +227,7 @@ public enum GmailMessageMapper {
 
         return MailMessage(
             providerMessageID: message.id,
+            rfcMessageID: header("Message-ID"),
             threadID: message.threadId,
             sender: sender.name.isEmpty ? (sender.email ?? "Unknown sender") : sender.name,
             senderEmail: sender.email,
