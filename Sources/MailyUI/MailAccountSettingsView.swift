@@ -26,6 +26,16 @@ public struct MailAccountSettingsView: View {
                     Text("Used to identify your own address in Reply all. These are local settings only; they do not connect or authenticate an account.")
                 }
 
+                #if os(iOS)
+                Section {
+                    GmailConnectionSettingsView { email in
+                        identities[.gmail] = email
+                    }
+                } header: {
+                    Text("Gmail connection")
+                }
+                #endif
+
                 Section {
                     NavigationLink {
                         SwipeSettingsView(configurations: $swipeConfigurations)
