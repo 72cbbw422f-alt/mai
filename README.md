@@ -40,7 +40,7 @@ All actions will be customizable per account. Destructive actions must be delibe
 - Tap-to-open message detail sheet and newsletter unsubscribe preview.
 - Compose screen with explicit iCloud/Gmail sender-account selection; send remains disabled until provider integration.
 - Independent VIP, needs-reply, waiting-for-reply and to-do status indicators.
-- Per-account swipe settings screen, connected to the inbox gesture handling.
+- Per-account swipe settings screen, connected to inbox gestures and saved locally between launches.
 - Swift Package tests and an iOS Simulator CI build workflow have been added.
 
 ## Important limitation
