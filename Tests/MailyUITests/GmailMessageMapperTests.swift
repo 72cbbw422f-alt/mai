@@ -77,7 +77,7 @@ final class GmailMessageMapperTests: XCTestCase {
           "payload": {
             "mimeType": "text/html",
             "body": {
-              "data": "PHA-SGVsbG8gJmFtcDsgJTIzMTY5OyA8YnI-PHN0cm9uZz5Xb3JsZDwvc3Ryb25nPjwvcD48c2NyaXB0PmFsZXJ0KCdoaWRkZW4nKTwvc2NyaXB0PjxwPk5leHQgJm5ic3A7cGFyYWdyYXBoPC9wPg"
+              "data": "PHA-SGVsbG8gJmFtcDsgJiMxNjk7IDxicj48c3Ryb25nPldvcmxkPC9zdHJvbmc-PC9wPjxzY3JpcHQ-YWxlcnQoJ2hpZGRlbicpPC9zY3JpcHQ-PHA-TmV4dCAmbmJzcDsgcGFyYWdyYXBoPC9wPg"
             }
           }
         }
@@ -85,7 +85,7 @@ final class GmailMessageMapperTests: XCTestCase {
         let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
         XCTAssertEqual(
             GmailMessageMapper.map(message).bodyText,
-            "Hello & é World\\nNext paragraph"
+            "Hello & © World\\nNext paragraph"
         )
     }
 
