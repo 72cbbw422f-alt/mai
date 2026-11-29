@@ -237,14 +237,57 @@ public enum GmailMessageMapper {
     }
 
     private static func stripHTML(_ value: String) -> String {
-        let withoutTags = value.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-        return withoutTags
-            .replacingOccurrences(of: "&nbsp;", with: " ")
-            .replacingOccurrences(of: "&amp;", with: "&")
-            .replacingOccurrences(of: "&lt;", with: "<")
-            .replacingOccurrences(of: "&gt;", with: ">")
-            .replacingOccurrences(of: "&quot;", with: "\\\"")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = value
+        let discardedContentPatterns = [
+            "(?is)<(script|style)[^>]*>.*?</\\\\1>",
+            "(?is)<(head|title)[^>]*>.*?</\\\\1>"
+        ]
+        for pattern in discardedContentPatterns {
+            text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+        }
+
+        text = text.replacingOccurrences(
+            of: "(?i)<\\\\s*(br|hr)\\\\s*/?\\\\s*>|</\\\\s*(p|div|li|tr|h[1-6]|blockquote)\\\\s*>",
+            with: "\\n",
+            options: .regularExpression
+        )
+        text = text.replacingOccurrences(
+            of: "<[^>]+>",
+            with: " ",
+            options: .regularExpression
+        )
+
+        let entities = [
+            "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">",
+            "&quot;": "\\\"", "&#39;": "'", "&apos;": "'",
+            "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
+            "&copy;": "©", "&reg;": "®"
+        ]
+        for (entity, replacement) in entities {
+            text = text.replacingOccurrences(of: entity, with: replacement, options: .caseInsensitive)
+        }
+
+        text = text.replacingOccurrences(
+            of: "&#(x[0-9a-fA-F]+|[0-9]+);",
+            with: "",
+            options: .regularExpression
+        ) { match in
+            let token = String(match.dropFirst(2).dropLast())
+            let scalarValue: UInt32?
+            if token.lowercased().hasPrefix("x") {
+                scalarValue = UInt32(token.dropFirst(), radix: 16)
+            } else {
+                scalarValue = UInt32(token)
+            }
+            guard let scalarValue, let scalar = UnicodeScalar(scalarValue) else { return String(match) }
+            return String(Character(scalar))
+        }
+
+        let lines = text.components(separatedBy: .newlines).map {
+            $0.replacingOccurrences(of: "[\\\\t ]+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return lines.filter { !$0.isEmpty }.joined(separator: "\\n")
     }
 
     private static func initials(for name: String) -> String {
