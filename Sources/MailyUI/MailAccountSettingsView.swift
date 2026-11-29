@@ -4,7 +4,7 @@ import SwiftUI
 public struct MailAccountSettingsView: View {
     @Binding public var identities: [MailAccount: String]
     @Binding public var swipeConfigurations: [MailAccount: MailSwipeConfiguration]
-    @Environment(\\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var dismiss
 
     public init(
         identities: Binding<[MailAccount: String]>,
