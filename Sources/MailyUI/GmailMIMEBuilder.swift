@@ -36,8 +36,8 @@ public enum GmailMIMEBuilder {
         ]
         if let ccHeader { headers.insert("Cc: \(ccHeader)", at: 1) }
         if let replyReference {
-            headers.append("In-Reply-To: \\(replyReference)")
-            headers.append("References: \\(replyReference)")
+            headers.append("In-Reply-To: \(replyReference)")
+            headers.append("References: \(replyReference)")
         }
         let mime = headers.joined(separator: "\r\n") + "\r\n\r\n" + wrappedBody
         return Data(mime.utf8)
