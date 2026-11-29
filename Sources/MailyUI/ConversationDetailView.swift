@@ -73,6 +73,11 @@ public struct ConversationDetailView: View {
                                         Text(message.sender)
                                             .font(.system(size: 14, weight: .semibold))
                                             .foregroundStyle(MailyPalette.ink)
+                                        if let senderEmail = message.senderEmail, !senderEmail.isEmpty {
+                                            Text(senderEmail)
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(MailyPalette.slate)
+                                        }
                                         Text("\(message.account.title) · \(message.timeLabel)")
                                             .font(.system(size: 11))
                                             .foregroundStyle(MailyPalette.slate)
