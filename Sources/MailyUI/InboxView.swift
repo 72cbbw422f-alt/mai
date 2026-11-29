@@ -19,6 +19,14 @@ public struct InboxView: View {
 
     public init() {}
 
+    private var visibleConversations: [MailConversation] {
+        MailConversation.group(visibleMessages)
+    }
+
+    private var conversationMessageIDs: Set<UUID> {
+        Set(visibleConversations.flatMap { $0.messages.map(\\.id) })
+    }
+
     private var visibleMessages: [MailMessage] {
         messages.filter { message in
             guard selectedScope.includes(message.account) else { return false }
@@ -40,13 +48,18 @@ public struct InboxView: View {
                     if visibleMessages.isEmpty {
                         emptySearchState
                     } else {
-                        ForEach(visibleMessages) { message in
+                        ForEach(visibleMessages.filter { !conversationMessageIDs.contains($0.id) }) { message in
                             SwipeableMessageRow(
                                 message: message,
                                 onAction: { action in handle(action, for: message) },
                                 onOpen: { open(message) },
                                 swipeConfiguration: swipeConfigurations[message.account] ?? .standard
                             )
+                        }
+                        ForEach(visibleConversations) { conversation in
+                            ConversationPreviewRow(conversation: conversation) {
+                                openConversation(conversation)
+                            }
                         }
                     }
                 }
@@ -282,6 +295,14 @@ public struct InboxView: View {
         .frame(minWidth: 38)
     }
 
+    private func openConversation(_ conversation: MailConversation) {
+        guard let latest = conversation.messages.first else { return }
+        if let index = messages.firstIndex(where: { $0.id == latest.id }) {
+            messages[index].isUnread = false
+        }
+        selectedMessage = latest
+    }
+
     private func open(_ message: MailMessage) {
         if let index = messages.firstIndex(where: { $0.id == message.id }) {
             messages[index].isUnread = false
@@ -320,7 +341,8 @@ public struct InboxView: View {
     }
 
     private static let previewMessages: [MailMessage] = [
-        MailMessage(sender: "Apple", subject: "Your receipt is ready", preview: "Thank you for your recent purchase. Your receipt is attached…", timeLabel: "09:42", account: .iCloud, initials: "A", isUnread: true, isImportant: true, category: "Receipt"),
+        MailMessage(threadID: "apple-receipt-2026", sender: "Apple", subject: "Your receipt is ready", preview: "Thank you for your recent purchase. Your receipt is attached…", timeLabel: "09:42", account: .iCloud, initials: "A", isUnread: true, isImportant: true, category: "Receipt"),
+        MailMessage(threadID: "apple-receipt-2026", sender: "Apple", subject: "Re: Your receipt is ready", preview: "Here is the updated receipt for your order…", timeLabel: "Yesterday", account: .iCloud, initials: "A", isUnread: false, category: "Receipt"),
         MailMessage(sender: "IKEA Family", subject: "A little inspiration for home", preview: "Discover this month's ideas and new arrivals…", timeLabel: "08:16", account: .gmail, initials: "I", isUnread: true, category: "Newsletter"),
         MailMessage(sender: "Anders Svensson", subject: "About next week", preview: "I wanted to check whether Tuesday still works for you…", timeLabel: "Yesterday", account: .iCloud, initials: "AS", isUnread: false, isFlagged: true, isVIP: true, needsReply: true, category: "Personal"),
         MailMessage(sender: "Netflix", subject: "New this week", preview: "A few new stories picked for your watchlist…", timeLabel: "Yesterday", account: .gmail, initials: "N", isUnread: true, category: "Updates"),
