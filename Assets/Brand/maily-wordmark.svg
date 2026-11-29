@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180">
+  <title>maily wordmark</title>
+  <g transform="translate(0 8) scale(.16)">
+    <path d="M170 770V605c0-151 77-245 190-245 80 0 132 48 158 126 27-78 82-126 163-126 111 0 173 88 173 245v165H700V609c0-74-22-111-70-111-49 0-77 43-77 119v153H471V617c0-76-26-119-75-119-48 0-72 39-72 111v161H170Z" fill="#2448D8"/>
+    <rect x="786" y="214" width="82" height="82" fill="#D94B3D"/>
+  </g>
+  <text x="170" y="128" font-family="Arial, Helvetica, sans-serif" font-size="112" font-weight="650" letter-spacing="-5" fill="#17212B">maily</text>
+</svg>
