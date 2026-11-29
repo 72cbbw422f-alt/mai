@@ -4,7 +4,7 @@ import SwiftUI
 public struct ConversationDetailView: View {
     public let conversation: MailConversation
     public let onClose: () -> Void
-    @State private var expandedMessageIDs: Set<UUID>
+    @State private var expandedMessageIDs: Set<UUID>\n    @State private var replyDraft: MailReplyDraft?\n    @State private var isReplyPresented = false
 
     public init(conversation: MailConversation, onClose: @escaping () -> Void) {
         self.conversation = conversation
