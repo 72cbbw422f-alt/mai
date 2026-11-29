@@ -98,18 +98,18 @@ final class MailMessageTests: XCTestCase {
 
     func testConversationGroupsOnlyMatchingProviderThreadWithinSameAccount() {
         let threadA1 = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Plan", preview: "First", timeLabel: "10:00", account: .gmail, initials: "A", category: "Personal")
-        let threadA2 = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Re: Plan", preview: "Second", timeLabel: "10:05", account: .gmail, initials: "A", category: "Personal", isUnread: false)
+        let threadA2 = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Re: Plan", preview: "Second", timeLabel: "10:05", account: .gmail, initials: "A", isUnread: false, category: "Personal")
         let sameIDOtherAccount = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Plan", preview: "Other mailbox", timeLabel: "10:06", account: .iCloud, initials: "A", category: "Personal")
         let unrelated = MailMessage(sender: "Alex", subject: "Plan", preview: "No thread metadata", timeLabel: "10:07", account: .gmail, initials: "A", category: "Personal")
 
         let conversations = MailConversation.group([threadA1, threadA2, sameIDOtherAccount, unrelated])
 
         XCTAssertEqual(conversations.count, 2)
-        XCTAssertEqual(conversations[0].account, .gmail)
+        XCTAssertEqual(conversations[0].account, MailAccount.gmail)
         XCTAssertEqual(conversations[0].messageCount, 2)
         XCTAssertEqual(conversations[0].unreadCount, 1)
         XCTAssertEqual(conversations[0].latestMessage.id, threadA1.id)
-        XCTAssertEqual(conversations[1].account, .iCloud)
+        XCTAssertEqual(conversations[1].account, MailAccount.iCloud)
         XCTAssertEqual(conversations[1].messageCount, 1)
     }
 
