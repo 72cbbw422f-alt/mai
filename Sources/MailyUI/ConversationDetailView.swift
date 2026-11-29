@@ -96,12 +96,12 @@ public struct ConversationDetailView: View {
                             }
                             .buttonStyle(.plain)
                             if isExpanded {
-                                Text(message.preview)
+                                Text(message.bodyText?.isEmpty == false ? message.bodyText! : message.preview)
                                     .font(.system(size: 14))
                                     .lineSpacing(5)
                                     .foregroundStyle(MailyPalette.ink)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                Text("MESSAGE PREVIEW")
+                                Text(message.bodyText?.isEmpty == false ? "MESSAGE BODY" : "MESSAGE PREVIEW")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
                                     .tracking(1)
                                     .foregroundStyle(MailyPalette.slate)
@@ -115,7 +115,7 @@ public struct ConversationDetailView: View {
                                 .stroke(MailyPalette.rule, lineWidth: 0.8)
                         }
                     }
-                    Text("Showing message previews. Full message content will load after mailbox integration.")
+                    Text("Messages without a readable provider body show their available preview instead.")
                         .font(.system(size: 11))
                         .foregroundStyle(MailyPalette.slate)
                         .fixedSize(horizontal: false, vertical: true)
