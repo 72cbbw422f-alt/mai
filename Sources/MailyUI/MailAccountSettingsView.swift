@@ -34,6 +34,24 @@ public struct MailAccountSettingsView: View {
 
                 #if os(iOS)
                 Section {
+                    ICloudConnectionSettingsView(
+                        emailAddress: Binding(
+                            get: { identities[.iCloud] ?? "" },
+                            set: { value in
+                                let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                                if cleaned.isEmpty {
+                                    identities.removeValue(forKey: .iCloud)
+                                } else {
+                                    identities[.iCloud] = cleaned
+                                }
+                            }
+                        )
+                    )
+                } header: {
+                    Text("iCloud Mail connection")
+                }
+
+                Section {
                     GmailConnectionSettingsView(
                         onConnected: { email in
                             identities[.gmail] = email
