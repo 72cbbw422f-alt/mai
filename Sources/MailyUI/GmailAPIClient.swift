@@ -127,7 +127,7 @@ public struct GmailAPIClient {
 
     public func trashMessage(id: String) async throws {
         guard !id.isEmpty else { throw MailProviderError.invalidMessage }
-        try await post(path: "messages/\\(id)/trash", body: [:])
+        try await post(path: "messages/\(id)/trash", body: [:])
     }
 
     public func sendMessage(raw: String, threadID: String? = nil) async throws {
