@@ -5,6 +5,7 @@ public struct MailAccountSettingsView: View {
     @Binding public var identities: [MailAccount: String]
     @Binding public var swipeConfigurations: [MailAccount: MailSwipeConfiguration]
     @Environment(\.dismiss) private var dismiss
+    private let onGmailConnected: (String) -> Void
 
     public init(
         identities: Binding<[MailAccount: String]>,
