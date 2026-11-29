@@ -466,7 +466,7 @@ public struct InboxView: View {
                     do {
                         let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
                         try await GmailProvider(configuration: configuration).perform(action, on: message)
-                        applyLocalAction(action, to: message)
+                        applyLocalAction(action, to: message, allowsUndo: false)
                         gmailSyncMessage = "Gmail action completed"
                     } catch {
                         gmailSyncMessage = "Gmail action failed: \\(error.localizedDescription)"
@@ -478,17 +478,19 @@ public struct InboxView: View {
         applyLocalAction(action, to: message)
     }
 
-    private func applyLocalAction(_ action: MailSwipeAction, to message: MailMessage) {
+    private func applyLocalAction(_ action: MailSwipeAction, to message: MailMessage, allowsUndo: Bool = true) {
         guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
         switch action {
         case .archive, .delete, .snooze:
-            undoMessage = message
-            undoIndex = index
-            switch action {
-            case .archive: undoTitle = "Moved to Archive"
-            case .delete: undoTitle = "Moved to Trash"
-            case .snooze: undoTitle = "Moved to Later"
-            default: break
+            if allowsUndo {
+                undoMessage = message
+                undoIndex = index
+                switch action {
+                case .archive: undoTitle = "Moved to Archive"
+                case .delete: undoTitle = "Moved to Trash"
+                case .snooze: undoTitle = "Moved to Later"
+                default: break
+                }
             }
             messages.remove(at: index)
         case .toggleRead:
