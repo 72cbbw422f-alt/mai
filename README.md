@@ -10,6 +10,7 @@ Maily brings together multiple email accounts with a clean, editorial inbox, ver
 - Swiss Editorial: disciplined typography, strong grid, deliberate whitespace and confident color.
 - Light-first palette: warm paper, porcelain, ink, cobalt and restrained vermilion.
 - Lowercase wordmark: **maily**.
+- Brand symbol: a folded geometric envelope, not a letter monogram.
 - Native SwiftUI interface, iPhone first.
 
 ### Signature swipe gestures
