@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "MailyUI", targets: ["MailyUI"])
     ],
     targets: [
-        .target(name: "MailyUI", path: "Sources/MailyUI")
+        .target(name: "MailyUI", path: "Sources/MailyUI"),
+        .testTarget(name: "MailyUITests", dependencies: ["MailyUI"], path: "Tests/MailyUITests")
     ]
 )
