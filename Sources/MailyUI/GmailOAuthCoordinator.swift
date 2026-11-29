@@ -9,11 +9,11 @@ public final class GmailOAuthCoordinator {
     private let credentialManager: GmailCredentialManager
 
     public init(
-        session: GmailOAuthSession = GmailOAuthSession(),
+        session: GmailOAuthSession? = nil,
         tokenClient: GmailOAuthTokenClient = GmailOAuthTokenClient(),
         credentialManager: GmailCredentialManager = GmailCredentialManager()
     ) {
-        self.session = session
+        self.session = session ?? GmailOAuthSession()
         self.tokenClient = tokenClient
         self.credentialManager = credentialManager
     }
