@@ -39,6 +39,29 @@ final class GmailMessageMapperTests: XCTestCase {
         XCTAssertEqual(mapped.category, "Promotions")
     }
 
+    func testRecipientParserKeepsCommasInsideQuotedDisplayNames() throws {
+        let json = """
+        {
+          "id": "quoted-recipients",
+          "payload": {
+            "headers": [
+              {"name": "From", "value": "Sender <sender@example.com>"},
+              {"name": "To", "value": "\\"Doe, Jane\\" <jane@example.com>, \\"Team, Support\\" <support@example.com>, plain@example.com"}
+            ]
+          }
+        }
+        """
+        let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
+        let mapped = GmailMessageMapper.map(message)
+
+        XCTAssertEqual(mapped.toRecipients.map(\\.email), [
+            "jane@example.com",
+            "support@example.com",
+            "plain@example.com"
+        ])
+        XCTAssertEqual(mapped.toRecipients.map(\\.name), ["Doe, Jane", "Team, Support", "plain@example.com"])
+    }
+
     func testMissingHeadersUseSafeFallbacks() throws {
         let json = """
         {"id":"message-1","snippet":"Preview","payload":{"headers":[]}}
