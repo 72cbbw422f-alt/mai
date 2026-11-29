@@ -120,6 +120,33 @@ public struct GmailAPIClient {
         ])
     }
 
+    public func modifyMessage(id: String, addLabelIDs: [String] = [], removeLabelIDs: [String] = []) async throws {
+        guard !id.isEmpty else { throw MailProviderError.invalidMessage }
+        try await post(path: "messages/\(id)/modify", body: ["addLabelIds": addLabelIDs, "removeLabelIds": removeLabelIDs])
+    }
+
+    public func trashMessage(id: String) async throws {
+        guard !id.isEmpty else { throw MailProviderError.invalidMessage }
+        try await post(path: "messages/\(id)/trash", body: [:])
+    }
+
+    private func post(path: String, body: [String: [String]]) async throws {
+        let token = try await accessToken()
+        let url = baseURL.appendingPathComponent(path)
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw MailProviderError.temporaryFailure }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 401 { throw MailProviderError.authorizationRequired }
+            throw GmailAPIError.httpStatus(http.statusCode)
+        }
+    }
+
     private func get<T: Decodable>(path: String, query: [URLQueryItem]) async throws -> T {
         let token = try await accessToken()
         guard var components = URLComponents(
