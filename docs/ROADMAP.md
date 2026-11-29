@@ -18,11 +18,14 @@
 - [x] Message detail view foundation
 - [x] Live local search across sender, subject, preview and category
 - [x] Dynamic locale-aware inbox date header
+- [x] Native compose-screen foundation with explicit account selection
+- [x] Independent VIP, needs-reply, waiting and to-do status fields
+- [x] Status indicators in inbox rows and message detail
 - [ ] Account onboarding and secure credential storage
 - [ ] iCloud and Gmail account support
 - [ ] Live unified inbox and per-account inboxes
 - [ ] Threaded conversations and full MIME message rendering
-- [ ] Compose, reply, reply-all and forward
+- [ ] Provider-backed draft persistence, send, reply, reply-all and forward
 - [ ] Search, folders and provider synchronization
 - [ ] Provider-backed swipe actions with undo and per-account customization
 
