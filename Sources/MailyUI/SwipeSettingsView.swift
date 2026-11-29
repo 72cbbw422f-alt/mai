@@ -70,7 +70,9 @@ public struct SwipeSettingsView: View {
             .scrollContentBackground(.hidden)
             .background(MailyPalette.paper)
             .navigationTitle("Swipe actions")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
