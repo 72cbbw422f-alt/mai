@@ -239,23 +239,23 @@ public enum GmailMessageMapper {
     private static func stripHTML(_ value: String) -> String {
         var text = value
         let discardedContentPatterns = [
-            #"(?is)<(script|style)[^>]*>.*?</\\1>"#,
-            #"(?is)<(head|title)[^>]*>.*?</\\1>"#
+            #"(?is)<(script|style)[^>]*>.*?</\1>"#,
+            #"(?is)<(head|title)[^>]*>.*?</\1>"#
         ]
         for pattern in discardedContentPatterns {
             text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
         }
 
         text = text.replacingOccurrences(
-            of: #"(?i)<\\s*(br|hr)\\s*/?\\s*>|</\\s*(p|div|li|tr|h[1-6]|blockquote)\\s*>"#,
-            with: "\\n",
+            of: #"(?i)<\s*(br|hr)\s*/?\s*>|</\s*(p|div|li|tr|h[1-6]|blockquote)\s*>"#,
+            with: "\n",
             options: .regularExpression
         )
         text = text.replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
 
         let entities = [
             "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">",
-            "&quot;": "\\\"", "&#39;": "'", "&apos;": "'",
+            "&quot;": "\\"", "&#39;": "'", "&apos;": "'",
             "&mdash;": "—", "&ndash;": "–", "&hellip;": "…",
             "&copy;": "©", "&reg;": "®"
         ]
@@ -280,10 +280,10 @@ public enum GmailMessageMapper {
         }
 
         let lines = text.components(separatedBy: .newlines).map {
-            $0.replacingOccurrences(of: #"[\\t ]+"#, with: " ", options: .regularExpression)
+            $0.replacingOccurrences(of: #"[\t ]+"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        return lines.filter { !$0.isEmpty }.joined(separator: "\\n")
+        return lines.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     private static func initials(for name: String) -> String {
