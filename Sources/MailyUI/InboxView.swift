@@ -12,6 +12,9 @@ public struct InboxView: View {
     @State private var searchQuery = ""
     @State private var isComposePresented = false
     @State private var isSwipeSettingsPresented = false
+    @State private var isAccountSettingsPresented = false
+    @AppStorage("maily.accountIdentities.v1") private var accountIdentityJSON = ""
+    @State private var accountIdentities: [MailAccount: String] = [:]
     @AppStorage("maily.swipeConfigurations.v1") private var swipeConfigurationJSON = ""
     @State private var swipeConfigurations: [MailAccount: MailSwipeConfiguration] = [
         .iCloud: .standard,
@@ -98,7 +101,11 @@ public struct InboxView: View {
             MessageDetailView(message: message, onClose: { selectedMessage = nil })
         }
         .sheet(item: $selectedConversation) { conversation in
-            ConversationDetailView(conversation: conversation, onClose: { selectedConversation = nil })
+            ConversationDetailView(
+                conversation: conversation,
+                identity: accountIdentities[conversation.account].map { MailAccountIdentity(account: conversation.account, emailAddress: $0) },
+                onClose: { selectedConversation = nil }
+            )
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
@@ -110,9 +117,18 @@ public struct InboxView: View {
         .sheet(isPresented: $isSwipeSettingsPresented) {
             SwipeSettingsView(configurations: $swipeConfigurations)
         }
-        .onAppear(perform: loadSwipeConfigurations)
+        .sheet(isPresented: $isAccountSettingsPresented) {
+            MailAccountSettingsView(identities: $accountIdentities)
+        }
+        .onAppear {
+            loadSwipeConfigurations()
+            loadAccountIdentities()
+        }
         .onChange(of: swipeConfigurations) { _, newValue in
             saveSwipeConfigurations(newValue)
+        }
+        .onChange(of: accountIdentities) { _, newValue in
+            saveAccountIdentities(newValue)
         }
         .preferredColorScheme(.light)
     }
@@ -125,6 +141,21 @@ public struct InboxView: View {
             restored[account] = stored[account.rawValue] ?? .standard
         }
         swipeConfigurations = restored
+    }
+
+    private func loadAccountIdentities() {
+        guard let data = accountIdentityJSON.data(using: .utf8),
+              let stored = try? JSONDecoder().decode([String: String].self, from: data) else { return }
+        accountIdentities = Dictionary(uniqueKeysWithValues: MailAccount.allCases.compactMap { account in
+            stored[account.rawValue].map { (account, $0) }
+        })
+    }
+
+    private func saveAccountIdentities(_ identities: [MailAccount: String]) {
+        let stored = Dictionary(uniqueKeysWithValues: identities.map { ($0.key.rawValue, $0.value) })
+        guard let data = try? JSONEncoder().encode(stored),
+              let encoded = String(data: data, encoding: .utf8) else { return }
+        accountIdentityJSON = encoded
     }
 
     private func saveSwipeConfigurations(_ configurations: [MailAccount: MailSwipeConfiguration]) {
@@ -273,7 +304,7 @@ public struct InboxView: View {
             Spacer()
             navigationItem("folder", title: "Folders")
             Spacer()
-            Button { isSwipeSettingsPresented = true } label: {
+            Button { isAccountSettingsPresented = true } label: {
                 navigationItem("slider.horizontal.3", title: "More")
             }
             .buttonStyle(.plain)
