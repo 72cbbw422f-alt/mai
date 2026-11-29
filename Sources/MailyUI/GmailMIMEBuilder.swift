@@ -19,6 +19,10 @@ public enum GmailMIMEBuilder {
         let toHeader = message.to.map(formatAddress).joined(separator: ", ")
         let ccHeader = message.cc.isEmpty ? nil : message.cc.map(formatAddress).joined(separator: ", ")
         let subjectHeader = encodedHeader(message.subject)
+        let replyReference = message.inReplyToMessageID?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let replyReference, (replyReference.contains(where: \.isNewline) || !replyReference.hasPrefix("<") || !replyReference.hasSuffix(">")) {
+            throw MailProviderError.invalidMessage
+        }
         let bodyData = Data(message.body.utf8)
         let encodedBody = bodyData.base64EncodedString(options: [])
         let wrappedBody = encodedBody.chunked(into: 76).joined(separator: "\r\n")
