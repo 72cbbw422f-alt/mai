@@ -202,7 +202,8 @@ public struct ConversationReplyComposer: View {
                 to: recipients,
                 subject: draft.subject,
                 body: replyText,
-                inReplyToThreadID: draft.threadID
+                inReplyToThreadID: draft.threadID,
+                inReplyToMessageID: draft.inReplyToMessageID
             )
             try await GmailProvider(configuration: configuration).send(outgoing)
             onClose()
