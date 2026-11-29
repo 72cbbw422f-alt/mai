@@ -8,7 +8,9 @@ final class GmailMIMEBuilderTests: XCTestCase {
             to: [MailAddress(name: "Anna", email: "anna@example.com")],
             cc: [MailAddress(name: "Bo", email: "bo@example.com")],
             subject: "Möte på fredag",
-            body: "Hej Anna!\nVi ses på fredag."
+            body: "Hej Anna!\nVi ses på fredag.",
+            inReplyToThreadID: "thread-123",
+            inReplyToMessageID: "<original@example.com>"
         )
 
         let raw = try GmailMIMEBuilder.rawMessage(from: message)
@@ -21,6 +23,8 @@ final class GmailMIMEBuilderTests: XCTestCase {
 
         XCTAssertTrue(mime.contains("To: Anna <anna@example.com>"))
         XCTAssertTrue(mime.contains("Cc: Bo <bo@example.com>"))
+        XCTAssertTrue(mime.contains("In-Reply-To: <original@example.com>"))
+        XCTAssertTrue(mime.contains("References: <original@example.com>"))
         XCTAssertTrue(mime.contains("Subject: =?UTF-8?B?"))
         XCTAssertTrue(mime.contains("Content-Type: text/plain; charset=UTF-8"))
         XCTAssertTrue(mime.contains("Content-Transfer-Encoding: base64"))
