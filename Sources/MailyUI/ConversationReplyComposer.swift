@@ -39,6 +39,12 @@ public struct ConversationReplyComposer: View {
                     detailRow(label: "FROM", value: draft.account.title)
                     Divider().overlay(MailyPalette.rule)
                     detailRow(label: "TO", value: draft.recipientSummary)
+                    if draft.mode == .replyAll {
+                        Text("Only recipients present in the available message data are included.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(MailyPalette.slate)
+                            .padding(.bottom, 10)
+                    }
                     Divider().overlay(MailyPalette.rule)
                     detailRow(label: "SUBJECT", value: draft.subject)
                     Divider().overlay(MailyPalette.rule)
