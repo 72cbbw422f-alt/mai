@@ -164,6 +164,28 @@ public struct MailMessage: Identifiable, Equatable {
 
 
 public extension MailMessage {
+    /// Applies an incremental provider delta without disturbing local-only preview
+    /// rows or user workflow flags on messages that remain in the inbox.
+    static func applyingHistoryDelta(
+        existing: [MailMessage],
+        changed: [MailMessage],
+        removedProviderIDs: Set<String>,
+        account: MailAccount
+    ) -> [MailMessage] {
+        let retained = existing.filter { message in
+            guard message.account == account,
+                  let providerID = message.providerMessageID else { return true }
+            return !removedProviderIDs.contains(providerID)
+        }
+        let otherAccounts = existing.filter { $0.account != account }
+        let refreshed = reconcilingProviderRefresh(
+            existing: retained,
+            fetched: changed,
+            account: account
+        )
+        return otherAccounts + refreshed
+    }
+
     /// Reconciles a refreshed provider snapshot with the current inbox.
     /// Provider IDs preserve local row identity and user-defined workflow flags,
     /// while provider-owned fields (read/star/important/body/recipients) stay fresh.
