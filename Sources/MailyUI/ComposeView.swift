@@ -162,7 +162,7 @@ public struct ComposeView: View {
         !isSending &&
         !parsedRecipients.isEmpty &&
         parsedRecipients.allSatisfy { $0.email.map(MailAddress.isValidEmailAddress) == true } &&
-        !subject.contains(where: \\.isNewline)
+        !subject.contains(where: \.isNewline)
     }
 
     private var accountStatusText: String {
@@ -172,7 +172,7 @@ public struct ComposeView: View {
         if !isGmailConnected {
             return "Connect Gmail in More → Accounts before sending."
         }
-        return "Sending from \\(gmailConnectedEmail)"
+        return "Sending from \(gmailConnectedEmail)"
     }
 
     private var bottomBar: some View {
@@ -233,7 +233,7 @@ public struct ComposeView: View {
             try await GmailProvider(configuration: configuration).send(outgoing)
             onClose()
         } catch {
-            statusMessage = "Could not send: \\(error.localizedDescription)"
+            statusMessage = "Could not send: \(error.localizedDescription)"
         }
     }
 }
