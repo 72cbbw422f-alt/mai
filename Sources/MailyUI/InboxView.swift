@@ -3,6 +3,9 @@ import SwiftUI
 public struct InboxView: View {
     @State private var selectedScope: InboxScope = .all
     @State private var messages = Self.previewMessages
+    @State private var undoMessage: MailMessage?
+    @State private var undoIndex: Int?
+    @State private var undoTitle = "Message moved"
 
     public init() {}
 
@@ -29,6 +32,29 @@ public struct InboxView: View {
             bottomNavigation
         }
         .background(MailyPalette.paper)
+        .overlay(alignment: .bottom) {
+            if undoMessage != nil {
+                HStack {
+                    Text(undoTitle)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Button("UNDO") {
+                        restoreLastMessage()
+                    }
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .tracking(1)
+                    .foregroundStyle(MailyPalette.acid)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 15)
+                .background(MailyPalette.ink, in: RoundedRectangle(cornerRadius: 14))
+                .padding(.horizontal, 16)
+                .padding(.bottom, 72)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: undoMessage != nil)
         .preferredColorScheme(.light)
     }
 
@@ -145,11 +171,26 @@ public struct InboxView: View {
         guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
         switch action {
         case .archive, .delete, .snooze:
-            // Preview behavior only. Real provider mutations and undo are implemented with account sync.
+            undoMessage = message
+            undoIndex = index
+            switch action {
+            case .archive: undoTitle = "Moved to Archive"
+            case .delete: undoTitle = "Moved to Trash"
+            case .snooze: undoTitle = "Moved to Later"
+            default: break
+            }
             messages.remove(at: index)
         case .toggleRead:
             messages[index].isUnread.toggle()
         }
+    }
+
+    private func restoreLastMessage() {
+        guard let message = undoMessage else { return }
+        let insertionIndex = min(undoIndex ?? messages.count, messages.count)
+        messages.insert(message, at: insertionIndex)
+        undoMessage = nil
+        undoIndex = nil
     }
 
     private static let previewMessages: [MailMessage] = [
