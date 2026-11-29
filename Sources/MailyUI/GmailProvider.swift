@@ -57,13 +57,22 @@ public struct GmailProvider: MailProvider {
             pageToken = next
         }
 
-        var messages: [MailMessage] = []
-        messages.reserveCapacity(references.count)
-        for reference in references {
-            let fullMessage = try await client.message(id: reference.id)
-            messages.append(GmailMessageMapper.map(fullMessage))
+        // Resolve full messages concurrently while preserving provider order.
+        let client = self.client
+        return try await withThrowingTaskGroup(of: (Int, MailMessage).self) { group in
+            for (index, reference) in references.enumerated() {
+                group.addTask {
+                    let fullMessage = try await client.message(id: reference.id)
+                    return (index, GmailMessageMapper.map(fullMessage))
+                }
+            }
+
+            var ordered = Array<MailMessage?>(repeating: nil, count: references.count)
+            for try await (index, message) in group {
+                ordered[index] = message
+            }
+            return ordered.compactMap { $0 }
         }
-        return messages
     }
 
     public func send(_ message: MailOutgoingMessage) async throws {
