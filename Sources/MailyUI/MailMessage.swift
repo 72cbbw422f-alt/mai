@@ -38,6 +38,23 @@ public enum InboxScope: String, CaseIterable, Identifiable {
     }
 }
 
+public struct MailAddress: Equatable, Identifiable {
+    public var name: String
+    public var email: String?
+
+    public var id: String { email?.lowercased() ?? name.lowercased() }
+
+    public var displaySummary: String {
+        guard let email, !email.isEmpty else { return name }
+        return name.isEmpty ? email : "\(name) <\(email)>"
+    }
+
+    public init(name: String, email: String? = nil) {
+        self.name = name
+        self.email = email
+    }
+}
+
 public struct MailMessage: Identifiable, Equatable {
     public let id: UUID
     /// Provider-supplied conversation/thread identifier. Nil means this message stands alone.
@@ -45,6 +62,9 @@ public struct MailMessage: Identifiable, Equatable {
     public var sender: String
     /// Verified sender address supplied by the mailbox provider, when available.
     public var senderEmail: String?
+    /// Provider-supplied visible recipients for reply-all composition.
+    public var toRecipients: [MailAddress]
+    public var ccRecipients: [MailAddress]
     public var subject: String
     public var preview: String
     public var timeLabel: String
@@ -76,6 +96,8 @@ public struct MailMessage: Identifiable, Equatable {
         threadID: String? = nil,
         sender: String,
         senderEmail: String? = nil,
+        toRecipients: [MailAddress] = [],
+        ccRecipients: [MailAddress] = [],
         subject: String,
         preview: String,
         timeLabel: String,
@@ -95,6 +117,8 @@ public struct MailMessage: Identifiable, Equatable {
         self.threadID = threadID
         self.sender = sender
         self.senderEmail = senderEmail
+        self.toRecipients = toRecipients
+        self.ccRecipients = ccRecipients
         self.subject = subject
         self.preview = preview
         self.timeLabel = timeLabel
@@ -201,11 +225,11 @@ public struct MailReplyDraft: Equatable {
     public let account: MailAccount
     public let threadID: String
     public let mode: MailReplyMode
-    public let recipient: String
-    public let recipientEmail: String?
+    public let recipients: [MailAddress]
+    public var recipient: String { recipients.first?.name ?? "" }
+    public var recipientEmail: String? { recipients.first?.email }
     public var recipientSummary: String {
-        guard let recipientEmail, !recipientEmail.isEmpty else { return recipient }
-        return "\(recipient) <\(recipientEmail)>"
+        recipients.map(\.displaySummary).joined(separator: ", ")
     }
     public let subject: String
     public var body: String
@@ -215,8 +239,18 @@ public struct MailReplyDraft: Equatable {
         self.account = conversation.account
         self.threadID = conversation.threadID
         self.mode = mode
-        self.recipient = latest.sender
-        self.recipientEmail = latest.senderEmail
+
+        let sender = MailAddress(name: latest.sender, email: latest.senderEmail)
+        let candidates = mode == .reply
+            ? [sender]
+            : [sender] + latest.toRecipients + latest.ccRecipients
+        var seen = Set<String>()
+        self.recipients = candidates.filter { address in
+            let key = address.email?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                ?? address.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !key.isEmpty else { return false }
+            return seen.insert(key).inserted
+        }
         self.subject = latest.subject.lowercased().hasPrefix("re:")
             ? latest.subject
             : "Re: " + latest.subject
