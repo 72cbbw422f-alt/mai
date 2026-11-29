@@ -1,0 +1,166 @@
+import SwiftUI
+
+public struct InboxView: View {
+    @State private var selectedScope: InboxScope = .all
+    @State private var messages = Self.previewMessages
+
+    public init() {}
+
+    private var visibleMessages: [MailMessage] {
+        messages.filter { selectedScope.includes($0.account) }
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            header
+            accountPicker
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    sectionHeader
+                    ForEach(visibleMessages) { message in
+                        SwipeableMessageRow(message: message) { action in
+                            handle(action, for: message)
+                        }
+                    }
+                }
+                .padding(.top, 22)
+            }
+            .background(MailyPalette.porcelain)
+            bottomNavigation
+        }
+        .background(MailyPalette.paper)
+        .preferredColorScheme(.light)
+    }
+
+    private var header: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("SUNDAY, 29 NOVEMBER")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(1.6)
+                    .foregroundStyle(MailyPalette.slate)
+                Text("Inbox")
+                    .font(.system(size: 34, weight: .bold, design: .serif))
+                    .tracking(-1.1)
+                    .foregroundStyle(MailyPalette.ink)
+            }
+            Spacer()
+            Button {} label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(MailyPalette.ink)
+                    .frame(width: 42, height: 42)
+            }
+            Button {} label: {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(MailyPalette.cobalt)
+                    .frame(width: 42, height: 42)
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 18)
+        .padding(.bottom, 17)
+        .background(MailyPalette.paper)
+    }
+
+    private var accountPicker: some View {
+        HStack(spacing: 8) {
+            ForEach(InboxScope.allCases) { scope in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        selectedScope = scope
+                    }
+                } label: {
+                    Text(scope.title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(selectedScope == scope ? MailyPalette.porcelain : MailyPalette.ink)
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 9)
+                        .background(selectedScope == scope ? MailyPalette.ink : Color.clear, in: Capsule())
+                        .overlay {
+                            Capsule().stroke(selectedScope == scope ? Color.clear : MailyPalette.rule, lineWidth: 1)
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 16)
+        .background(MailyPalette.paper)
+    }
+
+    private var sectionHeader: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("RECENT")
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .tracking(1.5)
+                .foregroundStyle(MailyPalette.slate)
+            Spacer()
+            Text("\(visibleMessages.count) MESSAGES")
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .tracking(1)
+                .foregroundStyle(MailyPalette.slate)
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .background(MailyPalette.porcelain)
+    }
+
+    private var bottomNavigation: some View {
+        HStack {
+            navigationItem("tray.full.fill", title: "Inbox", selected: true)
+            Spacer()
+            navigationItem("star", title: "VIP")
+            Spacer()
+            navigationItem("clock", title: "Later")
+            Spacer()
+            navigationItem("folder", title: "Folders")
+            Spacer()
+            navigationItem("slider.horizontal.3", title: "More")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 13)
+        .padding(.bottom, 10)
+        .background(MailyPalette.paper)
+        .overlay(alignment: .top) {
+            Rectangle().fill(MailyPalette.rule).frame(height: 0.5)
+        }
+    }
+
+    private func navigationItem(_ symbol: String, title: String, selected: Bool = false) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: selected ? .semibold : .regular))
+            Text(title)
+                .font(.system(size: 9, weight: selected ? .bold : .medium))
+        }
+        .foregroundStyle(selected ? MailyPalette.cobalt : MailyPalette.slate)
+        .frame(minWidth: 38)
+    }
+
+    private func handle(_ action: MailSwipeAction, for message: MailMessage) {
+        guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
+        switch action {
+        case .archive, .delete, .snooze:
+            // Preview behavior only. Real provider mutations and undo are implemented with account sync.
+            messages.remove(at: index)
+        case .toggleRead:
+            messages[index].isUnread.toggle()
+        }
+    }
+
+    private static let previewMessages: [MailMessage] = [
+        MailMessage(sender: "Apple", subject: "Your receipt is ready", preview: "Thank you for your recent purchase. Your receipt is attached…", timeLabel: "09:42", account: .iCloud, initials: "A", isUnread: true, isImportant: true, category: "Receipt"),
+        MailMessage(sender: "IKEA Family", subject: "A little inspiration for home", preview: "Discover this month's ideas and new arrivals…", timeLabel: "08:16", account: .gmail, initials: "I", isUnread: true, category: "Newsletter"),
+        MailMessage(sender: "Anders Svensson", subject: "About next week", preview: "I wanted to check whether Tuesday still works for you…", timeLabel: "Yesterday", account: .iCloud, initials: "AS", isUnread: false, isFlagged: true, category: "Personal"),
+        MailMessage(sender: "Netflix", subject: "New this week", preview: "A few new stories picked for your watchlist…", timeLabel: "Yesterday", account: .gmail, initials: "N", isUnread: true, category: "Updates"),
+        MailMessage(sender: "Klarna", subject: "Your monthly summary", preview: "Your latest payment overview is ready to view…", timeLabel: "Fri", account: .gmail, initials: "K", isUnread: false, isImportant: true, category: "Finance")
+    ]
+}
+
+#Preview {
+    InboxView()
+}
