@@ -54,9 +54,15 @@ public struct MailAccountSettingsView: View {
 
     private func accountField(_ account: MailAccount, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(account.title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(MailyPalette.ink)
+            HStack(alignment: .center) {
+                Text(account.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(MailyPalette.ink)
+                Spacer()
+                Label("Not connected", systemImage: "circle.dashed")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(MailyPalette.slate)
+            }
             TextField(placeholder, text: Binding(
                 get: { identities[account] ?? "" },
                 set: { value in
@@ -71,11 +77,20 @@ public struct MailAccountSettingsView: View {
             .font(.system(size: 15))
             .autocorrectionDisabled()
 
-            if let address = identities[account], !address.isEmpty,
-               !MailAddress.isValidEmailAddress(address) {
-                Label("Enter a valid email address", systemImage: "exclamationmark.circle")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(MailyPalette.vermilion)
+            if let address = identities[account], !address.isEmpty {
+                if MailAddress.isValidEmailAddress(address) {
+                    Label("Reply identity saved on this device", systemImage: "checkmark.circle")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(MailyPalette.sage)
+                } else {
+                    Label("Enter a valid email address", systemImage: "exclamationmark.circle")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(MailyPalette.vermilion)
+                }
+            } else {
+                Text("No reply identity configured")
+                    .font(.system(size: 11))
+                    .foregroundStyle(MailyPalette.slate)
             }
         }
         .padding(.vertical, 4)
