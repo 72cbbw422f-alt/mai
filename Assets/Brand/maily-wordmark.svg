@@ -1,11 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190">
-  <title>maily wordmark with folded-envelope symbol</title>
+  <title>maily wordmark and blue envelope symbol</title>
+  <defs>
+    <linearGradient id="env" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#079BEA"/>
+      <stop offset=".55" stop-color="#2677F2"/>
+      <stop offset="1" stop-color="#5149E9"/>
+    </linearGradient>
+    <linearGradient id="flap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#65D5FF"/>
+      <stop offset="1" stop-color="#9BCBFF"/>
+    </linearGradient>
+  </defs>
   <g transform="translate(0 10) scale(.16)">
-    <rect x="176" y="278" width="672" height="484" rx="82" fill="#FBFAF7" stroke="#D9D6CE" stroke-width="12"/>
-    <path d="M190 394c0-37 30-67 67-67h510c37 0 67 30 67 67L512 630 190 394Z" fill="#2448D8"/>
-    <path d="M190 678v-8l240-190 82 60 82-60 240 190v8c0 37-30 67-67 67H257c-37 0-67-30-67-67Z" fill="#F4F0E7"/>
-    <path d="M594 570 834 394v284c0 37-30 67-67 67H512l82-175Z" fill="#2448D8"/>
-    <rect x="782" y="204" width="84" height="84" rx="14" fill="#D94B3D"/>
+    <rect x="230" y="338" width="564" height="374" rx="48" fill="url(#env)"/>
+    <path d="M230 338 512 582 794 338 512 430Z" fill="url(#flap)"/>
   </g>
   <text x="170" y="132" font-family="Arial, Helvetica, sans-serif" font-size="112" font-weight="650" letter-spacing="-5" fill="#17212B">maily</text>
 </svg>
