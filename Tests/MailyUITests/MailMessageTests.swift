@@ -180,6 +180,25 @@ final class MailMessageTests: XCTestCase {
         XCTAssertEqual(replyAll.mode, .replyAll)
     }
 
+    func testReplyDraftUsesVerifiedSenderAddressWhenAvailable() {
+        let message = MailMessage(threadID: "addressed", sender: "Morgan Lee", senderEmail: "morgan@example.com", subject: "Project update", preview: "Latest note", timeLabel: "09:30", account: .gmail, initials: "M", category: "Personal")
+        let conversation = MailConversation(messages: [message])!
+        let draft = MailReplyDraft(conversation: conversation, mode: .reply)
+
+        XCTAssertEqual(draft.recipient, "Morgan Lee")
+        XCTAssertEqual(draft.recipientEmail, "morgan@example.com")
+        XCTAssertEqual(draft.recipientSummary, "Morgan Lee <morgan@example.com>")
+    }
+
+    func testReplyDraftDoesNotInventMissingSenderAddress() {
+        let message = MailMessage(threadID: "no-address", sender: "Morgan", subject: "Project update", preview: "Latest note", timeLabel: "09:30", account: .gmail, initials: "M", category: "Personal")
+        let conversation = MailConversation(messages: [message])!
+        let draft = MailReplyDraft(conversation: conversation, mode: .reply)
+
+        XCTAssertNil(draft.recipientEmail)
+        XCTAssertEqual(draft.recipientSummary, "Morgan")
+    }
+
     func testReplyDraftAddsReplyPrefixWhenMissing() {
         let message = MailMessage(threadID: "thread-8", sender: "Sam", subject: "Meeting notes", preview: "Notes", timeLabel: "11:00", account: .iCloud, initials: "S", category: "Personal")
         let conversation = MailConversation(messages: [message])!
