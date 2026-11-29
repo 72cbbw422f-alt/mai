@@ -58,7 +58,7 @@ public struct MailAddress: Equatable, Identifiable {
     /// Provider validation remains authoritative once mailbox integration exists.
     public static func isValidEmailAddress(_ value: String) -> Bool {
         let email = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !email.isEmpty, !email.contains(where: \\.isWhitespace) else { return false }
+        guard !email.isEmpty, !email.contains(where: \.isWhitespace) else { return false }
         let parts = email.split(separator: "@", omittingEmptySubsequences: false)
         guard parts.count == 2 else { return false }
         let local = parts[0]
