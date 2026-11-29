@@ -4,12 +4,18 @@ import UIKit
 public struct SwipeableMessageRow: View {
     public let message: MailMessage
     public let onAction: (MailSwipeAction) -> Void
+    public let onOpen: () -> Void
 
     @State private var horizontalOffset: CGFloat = 0
 
-    public init(message: MailMessage, onAction: @escaping (MailSwipeAction) -> Void) {
+    public init(
+        message: MailMessage,
+        onAction: @escaping (MailSwipeAction) -> Void,
+        onOpen: @escaping () -> Void = {}
+    ) {
         self.message = message
         self.onAction = onAction
+        self.onOpen = onOpen
     }
 
     private var revealedAction: (title: String, symbol: String, tint: Color)? {
@@ -44,6 +50,11 @@ public struct SwipeableMessageRow: View {
             messageContent
                 .background(MailyPalette.porcelain)
                 .offset(x: horizontalOffset)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    guard abs(horizontalOffset) < 8 else { return }
+                    onOpen()
+                }
         }
         .background(MailyPalette.paper)
         .contentShape(Rectangle())
@@ -78,7 +89,7 @@ public struct SwipeableMessageRow: View {
                 }
         )
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Swipe left to archive or delete. Swipe right to change read status or snooze.")
+        .accessibilityHint("Tap to open. Swipe left to archive or delete. Swipe right to change read status or snooze.")
     }
 
     @ViewBuilder
