@@ -172,18 +172,19 @@ public extension MailMessage {
         removedProviderIDs: Set<String>,
         account: MailAccount
     ) -> [MailMessage] {
-        let retained = existing.filter { message in
+        let otherAccounts = existing.filter { $0.account != account }
+        let localOnly = existing.filter { $0.account == account && $0.providerMessageID == nil }
+        let retainedProviderMessages = existing.filter { message in
             guard message.account == account,
-                  let providerID = message.providerMessageID else { return true }
+                  let providerID = message.providerMessageID else { return false }
             return !removedProviderIDs.contains(providerID)
         }
-        let otherAccounts = existing.filter { $0.account != account }
         let refreshed = reconcilingProviderRefresh(
-            existing: retained,
+            existing: retainedProviderMessages,
             fetched: changed,
             account: account
         )
-        return otherAccounts + refreshed
+        return otherAccounts + localOnly + refreshed
     }
 
     /// Reconciles a refreshed provider snapshot with the current inbox.
