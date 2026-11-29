@@ -166,7 +166,7 @@ public struct InboxView: View {
     @MainActor
     private func restoreGmailInboxIfConnected() async {
         let manager = GmailCredentialManager()
-        guard manager.hasRefreshToken(),
+        guard manager.hasCredentials(),
               !gmailClientID.isEmpty,
               let redirect = URL(string: gmailRedirectURI),
               redirect.scheme != nil else { return }
