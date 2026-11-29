@@ -103,7 +103,11 @@ public struct InboxView: View {
         .sheet(item: $selectedConversation) { conversation in
             ConversationDetailView(
                 conversation: conversation,
-                identity: accountIdentities[conversation.account].map { MailAccountIdentity(account: conversation.account, emailAddress: $0) },
+                identity: accountIdentities[conversation.account].flatMap { address in
+                    MailAddress.isValidEmailAddress(address)
+                        ? MailAccountIdentity(account: conversation.account, emailAddress: address)
+                        : nil
+                },
                 onClose: { selectedConversation = nil }
             )
                 .presentationDetents([.large])
