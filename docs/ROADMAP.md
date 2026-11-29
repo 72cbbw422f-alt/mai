@@ -27,7 +27,8 @@
 - [ ] Threaded conversations and full MIME message rendering
 - [ ] Provider-backed draft persistence, send, reply, reply-all and forward
 - [ ] Search, folders and provider synchronization
-- [ ] Provider-backed swipe actions with undo and per-account customization
+- [x] Per-account configurable short and long swipe actions in the local preview
+- [ ] Provider-backed swipe actions with undo and per-account persistence
 
 ## Phase 2 — Identity and workflow
 - [ ] Verified sender/company logos with safe fallback
