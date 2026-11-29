@@ -26,15 +26,20 @@ public struct MailAccountSettingsView: View {
                 } header: {
                     Text("Your email addresses")
                 } footer: {
-                    Text("Used to identify your own address in Reply all. These are local settings only; they do not connect or authenticate an account.")
+                    Text("Used to identify your own address in Reply all. The iCloud address is a local setting; Gmail can be connected separately below.")
                 }
 
                 #if os(iOS)
                 Section {
-                    GmailConnectionSettingsView { email in
-                        identities[.gmail] = email
-                        onGmailConnected(email)
-                    }
+                    GmailConnectionSettingsView(
+                        onConnected: { email in
+                            identities[.gmail] = email
+                            onGmailConnected(email)
+                        },
+                        onDisconnected: {
+                            identities.removeValue(forKey: .gmail)
+                        }
+                    )
                 } header: {
                     Text("Gmail connection")
                 }
@@ -73,7 +78,7 @@ public struct MailAccountSettingsView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(MailyPalette.ink)
                 Spacer()
-                Label("Not connected", systemImage: "circle.dashed")
+                Label(account == .gmail ? "Gmail status below" : "Manual identity", systemImage: "circle.dashed")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(MailyPalette.slate)
             }
