@@ -122,6 +122,29 @@ final class MailMessageTests: XCTestCase {
         XCTAssertTrue(MailConversation.group([noThread]).isEmpty)
     }
 
+    func testReplyDraftUsesConversationAccountAndReplySubject() {
+        let first = MailMessage(threadID: "thread-7", sender: "Morgan", subject: "Project update", preview: "Earlier note", timeLabel: "09:00", account: .gmail, initials: "M", category: "Personal")
+        let latest = MailMessage(threadID: "thread-7", sender: "Morgan", subject: "Re: Project update", preview: "Latest note", timeLabel: "09:30", account: .gmail, initials: "M", category: "Personal")
+        let conversation = MailConversation(messages: [latest, first])!
+
+        let reply = MailReplyDraft(conversation: conversation, mode: .reply)
+        let replyAll = MailReplyDraft(conversation: conversation, mode: .replyAll)
+
+        XCTAssertEqual(reply.account, .gmail)
+        XCTAssertEqual(reply.threadID, "thread-7")
+        XCTAssertEqual(reply.recipient, "Morgan")
+        XCTAssertEqual(reply.subject, "Re: Project update")
+        XCTAssertEqual(reply.mode, .reply)
+        XCTAssertEqual(replyAll.mode, .replyAll)
+    }
+
+    func testReplyDraftAddsReplyPrefixWhenMissing() {
+        let message = MailMessage(threadID: "thread-8", sender: "Sam", subject: "Meeting notes", preview: "Notes", timeLabel: "11:00", account: .iCloud, initials: "S", category: "Personal")
+        let conversation = MailConversation(messages: [message])!
+
+        XCTAssertEqual(MailReplyDraft(conversation: conversation, mode: .reply).subject, "Re: Meeting notes")
+    }
+
     func testSearchDoesNotMatchUnrelatedText() {
         XCTAssertFalse(makeMessage().matches(searchQuery: "airport"))
     }
