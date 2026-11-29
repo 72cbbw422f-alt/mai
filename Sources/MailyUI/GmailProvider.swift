@@ -6,8 +6,7 @@ public struct GmailHistoryDelta: Equatable {
     public let historyID: String
 }
 
-/// Read-capable Gmail provider backed by Gmail REST API and secure token renewal.
-/// Sending remains disabled until MIME composition and delivery are implemented.
+/// Gmail provider backed by Gmail REST API and secure token renewal.
 public struct GmailProvider: MailProvider {
     public let account: MailAccount = .gmail
     public let capabilities = MailProviderCapabilities(
@@ -172,6 +171,6 @@ public struct GmailProvider: MailProvider {
             throw MailProviderError.invalidMessage
         }
         let raw = try GmailMIMEBuilder.rawMessage(from: message)
-        try await client.sendMessage(raw: raw)
+        try await client.sendMessage(raw: raw, threadID: message.inReplyToThreadID)
     }
 }
