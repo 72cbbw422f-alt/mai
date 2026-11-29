@@ -3,7 +3,7 @@ import SwiftUI
 public struct InboxView: View {
     @State private var selectedScope: InboxScope = .all
     @State private var messages = Self.previewMessages
-    @State private var selectedMessage: MailMessage?
+    @State private var selectedMessage: MailMessage?\n    @State private var selectedConversation: MailConversation?
     @State private var undoMessage: MailMessage?
     @State private var undoIndex: Int?
     @State private var undoTitle = "Message moved"
@@ -95,6 +95,11 @@ public struct InboxView: View {
         .animation(.easeInOut(duration: 0.2), value: isSearchPresented)
         .sheet(item: $selectedMessage) { message in
             MessageDetailView(message: message, onClose: { selectedMessage = nil })
+        }
+        .sheet(item: $selectedConversation) { conversation in
+            ConversationDetailView(conversation: conversation, onClose: { selectedConversation = nil })
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $isComposePresented) {
             ComposeView(onClose: { isComposePresented = false })
@@ -300,7 +305,7 @@ public struct InboxView: View {
         if let index = messages.firstIndex(where: { $0.id == latest.id }) {
             messages[index].isUnread = false
         }
-        selectedMessage = latest
+        selectedConversation = conversation
     }
 
     private func open(_ message: MailMessage) {
