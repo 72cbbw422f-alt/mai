@@ -169,7 +169,7 @@ public struct ConversationReplyComposer: View {
         !recipients.isEmpty &&
         recipients.allSatisfy { $0.email.map(MailAddress.isValidEmailAddress) == true } &&
         !replyText.isEmpty &&
-        !draft.subject.contains(where: \\.isNewline)
+        !draft.subject.contains(where: \.isNewline)
     }
 
     private var accountStatusText: String {
@@ -179,7 +179,7 @@ public struct ConversationReplyComposer: View {
         if !isGmailConnected {
             return "Connect Gmail in More → Accounts before sending."
         }
-        return "Replying from \\(gmailConnectedEmail)"
+        return "Replying from \(gmailConnectedEmail)"
     }
 
     private func restoreGmailState() {
@@ -207,7 +207,7 @@ public struct ConversationReplyComposer: View {
             try await GmailProvider(configuration: configuration).send(outgoing)
             onClose()
         } catch {
-            statusMessage = "Could not send: \\(error.localizedDescription)"
+            statusMessage = "Could not send: \(error.localizedDescription)"
         }
     }
 
