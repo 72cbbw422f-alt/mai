@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Editable local reply draft. Sending remains disabled until provider delivery is implemented.
+/// Reply composer with Gmail delivery. iCloud replies remain unavailable until its provider is implemented.
 public struct ConversationReplyComposer: View {
     public let draft: MailReplyDraft
     public let onClose: () -> Void
@@ -8,6 +8,12 @@ public struct ConversationReplyComposer: View {
     @State private var replyText: String
     @State private var recipients: [MailAddress]
     @State private var newRecipientEmail = ""
+    @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
+    @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
+    @AppStorage("maily.gmail.connectedEmail") private var gmailConnectedEmail = ""
+    @State private var isGmailConnected = false
+    @State private var isSending = false
+    @State private var statusMessage: String?
     @FocusState private var isBodyFocused: Bool
 
     public init(draft: MailReplyDraft, onClose: @escaping () -> Void) {
@@ -111,11 +117,11 @@ public struct ConversationReplyComposer: View {
                         .padding(.top, 12)
 
                     HStack(spacing: 8) {
-                        Image(systemName: "info.circle")
-                        Text("Draft only. Your reply is not sent or saved to the mailbox.")
+                        Image(systemName: statusMessage == nil ? "info.circle" : "exclamationmark.circle")
+                        Text(statusMessage ?? accountStatusText)
                     }
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(MailyPalette.slate)
+                    .foregroundStyle(statusMessage == nil ? MailyPalette.slate : MailyPalette.cobalt)
                     .padding(.vertical, 16)
                 }
                 .padding(.horizontal, 22)
@@ -132,16 +138,20 @@ public struct ConversationReplyComposer: View {
                         .background(MailyPalette.paper, in: Capsule())
                         .overlay { Capsule().stroke(MailyPalette.rule, lineWidth: 1) }
                 }
-                Button {} label: {
-                    Label("Send", systemImage: "paperplane.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(MailyPalette.cobalt.opacity(0.4), in: Capsule())
+                Button {
+                    Task { await send() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if isSending { ProgressView().tint(.white) }
+                        Label(isSending ? "Sending…" : "Send", systemImage: "paperplane.fill")
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(canSend ? MailyPalette.cobalt : MailyPalette.slate.opacity(0.35), in: Capsule())
                 }
-                .disabled(true)
-                .accessibilityHint("Sending is unavailable until an email account is connected.")
+                .disabled(!canSend)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -149,6 +159,56 @@ public struct ConversationReplyComposer: View {
         }
         .background(MailyPalette.paper)
         .preferredColorScheme(.light)
+        .task { restoreGmailState() }
+    }
+
+    private var canSend: Bool {
+        draft.account == .gmail &&
+        isGmailConnected &&
+        !isSending &&
+        !recipients.isEmpty &&
+        recipients.allSatisfy { $0.email.map(MailAddress.isValidEmailAddress) == true } &&
+        !replyText.isEmpty &&
+        !draft.subject.contains(where: \\.isNewline)
+    }
+
+    private var accountStatusText: String {
+        if draft.account == .iCloud {
+            return "iCloud replies are not available yet."
+        }
+        if !isGmailConnected {
+            return "Connect Gmail in More → Accounts before sending."
+        }
+        return "Replying from \\(gmailConnectedEmail)"
+    }
+
+    private func restoreGmailState() {
+        isGmailConnected = GmailCredentialManager().hasCredentials() && !gmailConnectedEmail.isEmpty
+    }
+
+    @MainActor
+    private func send() async {
+        guard canSend,
+              let redirect = URL(string: gmailRedirectURI),
+              redirect.scheme != nil else { return }
+        isSending = true
+        statusMessage = nil
+        defer { isSending = false }
+
+        do {
+            let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+            let outgoing = MailOutgoingMessage(
+                account: .gmail,
+                to: recipients,
+                subject: draft.subject,
+                body: replyText,
+                inReplyToThreadID: draft.threadID
+            )
+            try await GmailProvider(configuration: configuration).send(outgoing)
+            onClose()
+        } catch {
+            statusMessage = "Could not send: \\(error.localizedDescription)"
+        }
     }
 
     private func addRecipient() {
