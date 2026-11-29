@@ -75,6 +75,8 @@ public struct MailAddress: Equatable, Identifiable {
 
 public struct MailMessage: Identifiable, Equatable {
     public let id: UUID
+    /// Stable provider message identifier, retained across inbox refreshes.
+    public var providerMessageID: String?
     /// Provider-supplied conversation/thread identifier. Nil means this message stands alone.
     public var threadID: String?
     public var sender: String
@@ -111,6 +113,7 @@ public struct MailMessage: Identifiable, Equatable {
 
     public init(
         id: UUID = UUID(),
+        providerMessageID: String? = nil,
         threadID: String? = nil,
         sender: String,
         senderEmail: String? = nil,
@@ -132,6 +135,7 @@ public struct MailMessage: Identifiable, Equatable {
         category: String
     ) {
         self.id = id
+        self.providerMessageID = providerMessageID
         self.threadID = threadID
         self.sender = sender
         self.senderEmail = senderEmail
