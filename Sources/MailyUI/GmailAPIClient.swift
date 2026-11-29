@@ -208,9 +208,7 @@ public enum GmailMessageMapper {
         let plainParts = collectBodyParts(payload, mimeType: "text/plain")
         let htmlParts = plainParts.isEmpty ? collectBodyParts(payload, mimeType: "text/html") : []
         let selected = plainParts.isEmpty ? htmlParts : plainParts
-        let text = selected.joined(separator: "\
-\
-")
+        let text = selected.joined(separator: "\n\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         return plainParts.isEmpty ? stripHTML(text) : text
