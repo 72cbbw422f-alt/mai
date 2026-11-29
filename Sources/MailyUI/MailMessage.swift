@@ -46,6 +46,8 @@ public struct MailMessage: Identifiable, Equatable {
     public var subject: String
     public var preview: String
     public var timeLabel: String
+    /// Absolute provider timestamp; nil for preview data or providers without a parsed date.
+    public var sentAt: Date?
     public var account: MailAccount
     public var initials: String
     public var isUnread: Bool
@@ -74,6 +76,7 @@ public struct MailMessage: Identifiable, Equatable {
         subject: String,
         preview: String,
         timeLabel: String,
+        sentAt: Date? = nil,
         account: MailAccount,
         initials: String,
         isUnread: Bool = true,
@@ -91,6 +94,7 @@ public struct MailMessage: Identifiable, Equatable {
         self.subject = subject
         self.preview = preview
         self.timeLabel = timeLabel
+        self.sentAt = sentAt
         self.account = account
         self.initials = initials
         self.isUnread = isUnread
@@ -126,7 +130,18 @@ public struct MailConversation: Identifiable, Equatable {
         }
         self.account = first.account
         self.threadID = threadID
-        self.messages = messages
+        // Sort known provider timestamps newest-first. Undated preview/imported messages
+        // retain their original relative order and follow dated messages.
+        self.messages = messages.enumerated().sorted { lhs, rhs in
+            switch (lhs.element.sentAt, rhs.element.sentAt) {
+            case let (left?, right?):
+                if left == right { return lhs.offset < rhs.offset }
+                return left > right
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return lhs.offset < rhs.offset
+            }
+        }.map(\\.element)
     }
 
     /// Returns a copy of the message collection with every message in one provider
