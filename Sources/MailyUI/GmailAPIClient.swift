@@ -147,6 +147,7 @@ public enum GmailMessageMapper {
             ccRecipients: cc,
             subject: (subject?.isEmpty == false ? subject : nil) ?? "(No subject)",
             preview: message.snippet ?? "",
+            bodyText: decodedBody(from: message.payload),
             timeLabel: displayDate,
             sentAt: date,
             account: account,
@@ -159,6 +160,51 @@ public enum GmailMessageMapper {
                 : labels.contains("CATEGORY_UPDATES") ? "Updates"
                 : labels.contains("CATEGORY_FORUMS") ? "Forums" : "Inbox"
         )
+    }
+
+    /// Prefers text/plain parts and falls back to a lightly stripped text/html part.
+    private static func decodedBody(from payload: GmailAPIMessage.Payload?) -> String? {
+        guard let payload else { return nil }
+        let plainParts = collectBodyParts(payload, mimeType: "text/plain")
+        let htmlParts = plainParts.isEmpty ? collectBodyParts(payload, mimeType: "text/html") : []
+        let selected = plainParts.isEmpty ? htmlParts : plainParts
+        let text = selected.joined(separator: "\\n\\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        return plainParts.isEmpty ? stripHTML(text) : text
+    }
+
+    private static func collectBodyParts(_ payload: GmailAPIMessage.Payload, mimeType: String) -> [String] {
+        var values: [String] = []
+        if payload.mimeType?.caseInsensitiveCompare(mimeType) == .orderedSame,
+           let encoded = payload.body?.data,
+           let decoded = decodeBase64URL(encoded), !decoded.isEmpty {
+            values.append(decoded)
+        }
+        for part in payload.parts ?? [] {
+            values.append(contentsOf: collectBodyParts(part, mimeType: mimeType))
+        }
+        return values
+    }
+
+    private static func decodeBase64URL(_ value: String) -> String? {
+        var base64 = value.replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let remainder = base64.count % 4
+        if remainder != 0 { base64 += String(repeating: "=", count: 4 - remainder) }
+        guard let data = Data(base64Encoded: base64) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private static func stripHTML(_ value: String) -> String {
+        let withoutTags = value.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+        return withoutTags
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\\\"")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func initials(for name: String) -> String {
