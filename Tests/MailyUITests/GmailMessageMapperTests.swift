@@ -85,7 +85,7 @@ final class GmailMessageMapperTests: XCTestCase {
         let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
         XCTAssertEqual(
             GmailMessageMapper.map(message).bodyText,
-            "Hello & © World\\nNext paragraph"
+            "Hello & © World\nNext paragraph"
         )
     }
 
