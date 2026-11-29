@@ -10,7 +10,8 @@ public struct GmailOAuthConfiguration: Equatable {
     public static let defaultScopes = [
         "openid",
         "email",
-        "https://www.googleapis.com/auth/gmail.modify"
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.send"
     ]
 
     public let clientID: String
