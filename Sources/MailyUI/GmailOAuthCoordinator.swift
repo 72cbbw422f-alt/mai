@@ -20,7 +20,7 @@ public final class GmailOAuthCoordinator {
 
     /// Completes browser authorization, PKCE code exchange, and secure token storage.
     /// The caller must supply a Google OAuth client configuration registered for this app.
-    public func connect(configuration: GmailOAuthConfiguration) async throws {
+    public func connect(configuration: GmailOAuthConfiguration) async throws -> MailProviderAuthorization {
         let transaction = GmailOAuthTransaction()
         let code = try await session.authorize(
             configuration: configuration,
@@ -32,6 +32,7 @@ public final class GmailOAuthCoordinator {
             configuration: configuration
         )
         try credentialManager.save(tokens, for: .gmail)
+        return try await GmailProvider(configuration: configuration, credentialManager: credentialManager).authorize()
     }
 
     public func disconnect() throws {
