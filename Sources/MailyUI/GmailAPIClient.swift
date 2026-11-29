@@ -239,23 +239,19 @@ public enum GmailMessageMapper {
     private static func stripHTML(_ value: String) -> String {
         var text = value
         let discardedContentPatterns = [
-            "(?is)<(script|style)[^>]*>.*?</\\\\1>",
-            "(?is)<(head|title)[^>]*>.*?</\\\\1>"
+            #"(?is)<(script|style)[^>]*>.*?</\\1>"#,
+            #"(?is)<(head|title)[^>]*>.*?</\\1>"#
         ]
         for pattern in discardedContentPatterns {
             text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
         }
 
         text = text.replacingOccurrences(
-            of: "(?i)<\\\\s*(br|hr)\\\\s*/?\\\\s*>|</\\\\s*(p|div|li|tr|h[1-6]|blockquote)\\\\s*>",
+            of: #"(?i)<\\s*(br|hr)\\s*/?\\s*>|</\\s*(p|div|li|tr|h[1-6]|blockquote)\\s*>"#,
             with: "\\n",
             options: .regularExpression
         )
-        text = text.replacingOccurrences(
-            of: "<[^>]+>",
-            with: " ",
-            options: .regularExpression
-        )
+        text = text.replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
 
         let entities = [
             "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">",
@@ -267,24 +263,24 @@ public enum GmailMessageMapper {
             text = text.replacingOccurrences(of: entity, with: replacement, options: .caseInsensitive)
         }
 
-        text = text.replacingOccurrences(
-            of: "&#(x[0-9a-fA-F]+|[0-9]+);",
-            with: "",
-            options: .regularExpression
-        ) { match in
-            let token = String(match.dropFirst(2).dropLast())
-            let scalarValue: UInt32?
-            if token.lowercased().hasPrefix("x") {
-                scalarValue = UInt32(token.dropFirst(), radix: 16)
-            } else {
-                scalarValue = UInt32(token)
+        if let regex = try? NSRegularExpression(pattern: #"&#(x[0-9a-fA-F]+|[0-9]+);"#) {
+            let source = text as NSString
+            let matches = regex.matches(in: text, range: NSRange(location: 0, length: source.length))
+            for match in matches.reversed() where match.numberOfRanges > 1 {
+                let token = source.substring(with: match.range(at: 1))
+                let value: UInt32?
+                if token.lowercased().hasPrefix("x") {
+                    value = UInt32(token.dropFirst(), radix: 16)
+                } else {
+                    value = UInt32(token)
+                }
+                guard let value, let scalar = UnicodeScalar(value) else { continue }
+                text = (text as NSString).replacingCharacters(in: match.range, with: String(Character(scalar)))
             }
-            guard let scalarValue, let scalar = UnicodeScalar(scalarValue) else { return String(match) }
-            return String(Character(scalar))
         }
 
         let lines = text.components(separatedBy: .newlines).map {
-            $0.replacingOccurrences(of: "[\\\\t ]+", with: " ", options: .regularExpression)
+            $0.replacingOccurrences(of: #"[\\t ]+"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return lines.filter { !$0.isEmpty }.joined(separator: "\\n")
