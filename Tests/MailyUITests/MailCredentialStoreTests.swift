@@ -25,6 +25,29 @@ final class MailCredentialStoreTests: XCTestCase {
         XCTAssertNil(try store.read(for: .gmail, kind: .accessToken))
         XCTAssertEqual(try store.read(for: .gmail, kind: .refreshToken), "refresh")
     }
+
+    func testCredentialAvailabilityAcceptsValidAccessTokenWithoutRefreshToken() throws {
+        let store = InMemoryMailCredentialStore()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        try store.save("access", for: .gmail, kind: .accessToken)
+        try store.save(String(now.addingTimeInterval(300).timeIntervalSince1970), for: .gmail, kind: .accessTokenExpiresAt)
+
+        let manager = GmailCredentialManager(store: store, now: { now })
+
+        XCTAssertTrue(manager.hasCredentials())
+        XCTAssertFalse(manager.hasRefreshToken())
+    }
+
+    func testCredentialAvailabilityRejectsExpiredAccessTokenWithoutRefreshToken() throws {
+        let store = InMemoryMailCredentialStore()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        try store.save("access", for: .gmail, kind: .accessToken)
+        try store.save(String(now.addingTimeInterval(-1).timeIntervalSince1970), for: .gmail, kind: .accessTokenExpiresAt)
+
+        let manager = GmailCredentialManager(store: store, now: { now })
+
+        XCTAssertFalse(manager.hasCredentials())
+    }
 }
 
 private final class InMemoryMailCredentialStore: MailCredentialStoring {
