@@ -302,11 +302,17 @@ public struct InboxView: View {
     }
 
     private func openConversation(_ conversation: MailConversation) {
-        guard let latest = conversation.messages.first else { return }
-        if let index = messages.firstIndex(where: { $0.id == latest.id }) {
-            messages[index].isUnread = false
+        // Opening a thread marks every message in that provider thread as read,
+        // not just the newest row shown in the inbox.
+        messages = MailConversation.markingAllAsRead(
+            in: messages,
+            account: conversation.account,
+            threadID: conversation.threadID
+        )
+        let updatedMessages = messages.filter {
+            $0.account == conversation.account && $0.threadID == conversation.threadID
         }
-        selectedConversation = conversation
+        selectedConversation = MailConversation(messages: updatedMessages)
     }
 
     private func open(_ message: MailMessage) {
