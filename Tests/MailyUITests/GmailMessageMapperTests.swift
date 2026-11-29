@@ -54,12 +54,12 @@ final class GmailMessageMapperTests: XCTestCase {
         let message = try JSONDecoder().decode(GmailAPIMessage.self, from: Data(json.utf8))
         let mapped = GmailMessageMapper.map(message)
 
-        XCTAssertEqual(mapped.toRecipients.map(\\.email), [
+        XCTAssertEqual(mapped.toRecipients.map(\.email), [
             "jane@example.com",
             "support@example.com",
             "plain@example.com"
         ])
-        XCTAssertEqual(mapped.toRecipients.map(\\.name), ["Doe, Jane", "Team, Support", "plain@example.com"])
+        XCTAssertEqual(mapped.toRecipients.map(\.name), ["Doe, Jane", "Team, Support", "plain@example.com"])
     }
 
     func testMissingHeadersUseSafeFallbacks() throws {
