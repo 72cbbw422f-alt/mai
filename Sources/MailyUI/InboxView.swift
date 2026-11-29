@@ -269,6 +269,10 @@ public struct InboxView: View {
             messages.remove(at: index)
         case .toggleRead:
             messages[index].isUnread.toggle()
+        case .star:
+            messages[index].isFlagged.toggle()
+        case .markImportant:
+            messages[index].isImportant.toggle()
         }
     }
 
