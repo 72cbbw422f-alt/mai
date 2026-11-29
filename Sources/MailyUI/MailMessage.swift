@@ -87,6 +87,8 @@ public struct MailMessage: Identifiable, Equatable {
     public var ccRecipients: [MailAddress]
     public var subject: String
     public var preview: String
+    /// Decoded plain-text body supplied by the mailbox provider, when available.
+    public var bodyText: String?
     public var timeLabel: String
     /// Absolute provider timestamp; nil for preview data or providers without a parsed date.
     public var sentAt: Date?
@@ -121,6 +123,7 @@ public struct MailMessage: Identifiable, Equatable {
         ccRecipients: [MailAddress] = [],
         subject: String,
         preview: String,
+        bodyText: String? = nil,
         timeLabel: String,
         sentAt: Date? = nil,
         account: MailAccount,
@@ -143,6 +146,7 @@ public struct MailMessage: Identifiable, Equatable {
         self.ccRecipients = ccRecipients
         self.subject = subject
         self.preview = preview
+        self.bodyText = bodyText
         self.timeLabel = timeLabel
         self.sentAt = sentAt
         self.account = account
