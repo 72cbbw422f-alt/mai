@@ -1,6 +1,6 @@
 # Maily
 
-A distinctive, light-first email client for iPhone, designed around the **Swiss Editorial** visual language.
+A distinctive, light-first email client for iPhone, designed around the **Swiss Editorial** visual language and the approved blue folded-envelope symbol.
 
 ## Product direction
 
@@ -8,9 +8,8 @@ Maily brings together multiple email accounts with a clean, editorial inbox, ver
 
 ### Design
 - Swiss Editorial: disciplined typography, strong grid, deliberate whitespace and confident color.
-- Light-first palette: warm paper, porcelain, ink, cobalt and restrained vermilion.
-- Lowercase wordmark: **maily**.
-- Brand symbol: a folded geometric envelope, not a letter monogram.
+- Light-first palette: warm paper, porcelain, ink, cobalt and sky blue.
+- Brand symbol: the simple blue envelope with a pale-cyan folded flap on an aqua-to-ivory background.
 - Native SwiftUI interface, iPhone first.
 
 ### Signature swipe gestures
@@ -27,8 +26,20 @@ All actions will be customizable per account. Destructive actions must be delibe
 - `Assets/Brand/` — app icon and wordmark vector sources.
 - `docs/DESIGN_SYSTEM.md` — visual rules, color tokens, interaction and accessibility.
 - `docs/ROADMAP.md` — implementation phases and technical guardrails.
-- `Sources/MailyUI/` — reusable SwiftUI foundation.
+- `Sources/MailyUI/` — reusable SwiftUI interface library.
+- `Sources/MailyApp/` — iOS application entry point.
+- `Tests/MailyUITests/` — model and account-scope tests.
+- `project.yml` — XcodeGen project definition.
 
-## Current status
+## Current implementation
 
-The initial design foundation and first reusable inbox components are being established on the `design/swiss-editorial-foundation` branch. Provider integration, authentication and live synchronization are later implementation phases; no real mailbox connection is implied by the preview inbox.
+- Light-first Swiss Editorial inbox with iCloud/Gmail account filters.
+- Swipe gestures for archive, delete, read/unread and snooze in the local preview.
+- Undo affordance for local preview removals.
+- Tap-to-open message detail sheet.
+- Newsletter unsubscribe panel design, clearly marked as preview-only until provider integration.
+- Swift Package tests and an iOS Simulator CI build workflow have been added.
+
+## Important limitation
+
+The current inbox uses sample messages. No mailbox is connected and no real email is fetched, sent, deleted, archived, snoozed or unsubscribed yet. Provider integration and secure account authentication are separate implementation phases.
