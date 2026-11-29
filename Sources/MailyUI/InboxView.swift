@@ -3,6 +3,7 @@ import SwiftUI
 public struct InboxView: View {
     @State private var selectedScope: InboxScope = .all
     @State private var messages = Self.previewMessages
+    @State private var selectedMessage: MailMessage?
     @State private var undoMessage: MailMessage?
     @State private var undoIndex: Int?
     @State private var undoTitle = "Message moved"
@@ -21,9 +22,11 @@ public struct InboxView: View {
                 LazyVStack(spacing: 0) {
                     sectionHeader
                     ForEach(visibleMessages) { message in
-                        SwipeableMessageRow(message: message) { action in
-                            handle(action, for: message)
-                        }
+                        SwipeableMessageRow(
+                            message: message,
+                            onAction: { action in handle(action, for: message) },
+                            onOpen: { open(message) }
+                        )
                     }
                 }
                 .padding(.top, 22)
@@ -55,6 +58,9 @@ public struct InboxView: View {
             }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.86), value: undoMessage != nil)
+        .sheet(item: $selectedMessage) { message in
+            MessageDetailView(message: message, onClose: { selectedMessage = nil })
+        }
         .preferredColorScheme(.light)
     }
 
@@ -165,6 +171,13 @@ public struct InboxView: View {
         }
         .foregroundStyle(selected ? MailyPalette.cobalt : MailyPalette.slate)
         .frame(minWidth: 38)
+    }
+
+    private func open(_ message: MailMessage) {
+        if let index = messages.firstIndex(where: { $0.id == message.id }) {
+            messages[index].isUnread = false
+        }
+        selectedMessage = message
     }
 
     private func handle(_ action: MailSwipeAction, for message: MailMessage) {
