@@ -75,7 +75,7 @@ public struct ConversationReplyComposer: View {
                                     Button("Add", action: addRecipient)
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(MailyPalette.cobalt)
-                                        .disabled(!newRecipientEmail.contains("@"))
+                                        .disabled(!MailAddress.isValidEmailAddress(newRecipientEmail))
                                 }
                             }
                         }
@@ -153,7 +153,7 @@ public struct ConversationReplyComposer: View {
 
     private func addRecipient() {
         let email = newRecipientEmail.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard email.contains("@"), !email.contains(" "), !recipients.contains(where: {
+        guard MailAddress.isValidEmailAddress(email), !recipients.contains(where: {
             $0.email?.caseInsensitiveCompare(email) == .orderedSame
         }) else { return }
         recipients.append(MailAddress(name: email, email: email))
