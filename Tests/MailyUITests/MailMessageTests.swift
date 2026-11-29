@@ -123,7 +123,7 @@ final class MailMessageTests: XCTestCase {
 
         let conversation = MailConversation(messages: [older, newest, middle])!
 
-        XCTAssertEqual(conversation.messages.map(\\.id), [newest.id, middle.id, older.id])
+        XCTAssertEqual(conversation.messages.map(\.id), [newest.id, middle.id, older.id])
         XCTAssertEqual(conversation.latestMessage.id, newest.id)
     }
 
@@ -134,7 +134,7 @@ final class MailMessageTests: XCTestCase {
 
         let conversation = MailConversation(messages: [undatedFirst, dated, undatedSecond])!
 
-        XCTAssertEqual(conversation.messages.map(\\.id), [dated.id, undatedFirst.id, undatedSecond.id])
+        XCTAssertEqual(conversation.messages.map(\.id), [dated.id, undatedFirst.id, undatedSecond.id])
     }
 
     func testConversationRejectsMixedThreadsAndEmptyThreadIDs() {
