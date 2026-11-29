@@ -114,8 +114,50 @@ public struct ConversationDetailView: View {
                 .padding(20)
             }
             .background(MailyPalette.porcelain)
+            bottomReplyActions
         }
         .background(MailyPalette.paper)
+        .sheet(isPresented: $isReplyPresented) {
+            if let replyDraft {
+                ConversationReplyComposer(draft: replyDraft, onClose: { isReplyPresented = false })
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
+        }
         .preferredColorScheme(.light)
+    }
+
+    private var bottomReplyActions: some View {
+        HStack(spacing: 10) {
+            Button {
+                replyDraft = MailReplyDraft(conversation: conversation, mode: .reply)
+                isReplyPresented = true
+            } label: {
+                Label("Reply", systemImage: "arrowshape.turn.up.left")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(MailyPalette.cobalt, in: Capsule())
+            }
+            Button {
+                replyDraft = MailReplyDraft(conversation: conversation, mode: .replyAll)
+                isReplyPresented = true
+            } label: {
+                Label("Reply all", systemImage: "arrowshape.turn.up.left.2")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(MailyPalette.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(MailyPalette.paper, in: Capsule())
+                    .overlay { Capsule().stroke(MailyPalette.rule, lineWidth: 1) }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(MailyPalette.paper)
+        .overlay(alignment: .top) {
+            Rectangle().fill(MailyPalette.rule).frame(height: 0.5)
+        }
     }
 }
