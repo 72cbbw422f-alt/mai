@@ -129,6 +129,21 @@ public struct MailConversation: Identifiable, Equatable {
         self.messages = messages
     }
 
+    /// Returns a copy of the message collection with every message in one provider
+    /// conversation marked as read. Other accounts and threads are left unchanged.
+    public static func markingAllAsRead(
+        in messages: [MailMessage],
+        account: MailAccount,
+        threadID: String
+    ) -> [MailMessage] {
+        messages.map { message in
+            guard message.account == account, message.threadID == threadID else { return message }
+            var updated = message
+            updated.isUnread = false
+            return updated
+        }
+    }
+
     /// Preserves the order in which conversations first appear in the supplied inbox.
     /// Messages without provider thread metadata remain individual conversations.
     public static func group(_ messages: [MailMessage]) -> [MailConversation] {
