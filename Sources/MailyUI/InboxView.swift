@@ -118,7 +118,7 @@ public struct InboxView: View {
             SwipeSettingsView(configurations: $swipeConfigurations)
         }
         .sheet(isPresented: $isAccountSettingsPresented) {
-            MailAccountSettingsView(identities: $accountIdentities)
+            MailAccountSettingsView(identities: $accountIdentities, swipeConfigurations: $swipeConfigurations)
         }
         .onAppear {
             loadSwipeConfigurations()
