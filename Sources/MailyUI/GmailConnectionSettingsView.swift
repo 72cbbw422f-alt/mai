@@ -9,7 +9,6 @@ public struct GmailConnectionSettingsView: View {
     @State private var connectedEmail: String?
     @State private var statusMessage = "Not connected"
     @State private var isConnected = false
-    @State private var coordinator = GmailOAuthCoordinator()
 
     private let onConnected: (String) -> Void
 
@@ -107,6 +106,7 @@ public struct GmailConnectionSettingsView: View {
         defer { isConnecting = false }
 
         do {
+            let coordinator = GmailOAuthCoordinator()
             let configuration = GmailOAuthConfiguration(clientID: clientID, redirectURI: redirect)
             let authorization = try await coordinator.connect(configuration: configuration)
             connectedEmail = authorization.emailAddress
@@ -122,7 +122,7 @@ public struct GmailConnectionSettingsView: View {
     @MainActor
     private func disconnect() {
         do {
-            try coordinator.disconnect()
+            try GmailOAuthCoordinator().disconnect()
             connectedEmail = nil
             isConnected = false
             statusMessage = "Disconnected"
