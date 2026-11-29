@@ -205,7 +205,7 @@ public struct MailReplyDraft: Equatable {
     public let recipientEmail: String?
     public var recipientSummary: String {
         guard let recipientEmail, !recipientEmail.isEmpty else { return recipient }
-        return "\\(recipient) <\\(recipientEmail)>"
+        return "\(recipient) <\(recipientEmail)>"
     }
     public let subject: String
     public var body: String
