@@ -18,6 +18,7 @@ public struct MailOutgoingMessage: Equatable {
     public var subject: String
     public var body: String
     public var inReplyToThreadID: String?
+    public var inReplyToMessageID: String?
 
     public init(
         account: MailAccount,
@@ -25,7 +26,8 @@ public struct MailOutgoingMessage: Equatable {
         cc: [MailAddress] = [],
         subject: String,
         body: String,
-        inReplyToThreadID: String? = nil
+        inReplyToThreadID: String? = nil,
+        inReplyToMessageID: String? = nil
     ) {
         self.account = account
         self.to = to
@@ -33,6 +35,7 @@ public struct MailOutgoingMessage: Equatable {
         self.subject = subject
         self.body = body
         self.inReplyToThreadID = inReplyToThreadID
+        self.inReplyToMessageID = inReplyToMessageID
     }
 
     public var hasRecipients: Bool {
