@@ -3,7 +3,7 @@
 **Product:** Maily  
 **Platform:** iPhone first, iPad-aware architecture  
 **Design direction:** Swiss Editorial  
-**Status:** Visual foundation approved; implementation follows this specification.
+**Status:** Initial visual foundation approved.
 
 ## Product character
 
@@ -14,10 +14,11 @@ The interface is light-first. Dark mode is a considered alternate theme, not the
 ## Brand
 
 - Wordmark: **maily**, lowercase.
-- Symbol: a geometric folded ribbon forming a lowercase “m”.
+- Primary symbol: a folded, geometric envelope. It is a standalone pictogram, not a letterform.
 - Primary brand color: Cobalt.
-- Supporting mark colors: deep ink and a small vermilion registration square.
-- The mark must remain recognizable without the wordmark and at small app-icon sizes.
+- Supporting mark colors: warm paper, porcelain white and a small vermilion registration accent.
+- The envelope silhouette must remain recognizable at small app-icon sizes and in monochrome contexts.
+- Avoid letter-based monograms and generic mail-outline glyphs.
 
 ## Color tokens
 
