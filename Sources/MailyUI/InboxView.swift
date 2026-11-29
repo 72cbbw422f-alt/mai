@@ -11,6 +11,7 @@ public struct InboxView: View {
     @State private var searchQuery = ""
     @State private var isComposePresented = false
     @State private var isSwipeSettingsPresented = false
+    @AppStorage("maily.swipeConfigurations.v1") private var swipeConfigurationJSON = ""
     @State private var swipeConfigurations: [MailAccount: MailSwipeConfiguration] = [
         .iCloud: .standard,
         .gmail: .standard
@@ -90,7 +91,28 @@ public struct InboxView: View {
         .sheet(isPresented: $isSwipeSettingsPresented) {
             SwipeSettingsView(configurations: $swipeConfigurations)
         }
+        .onAppear(perform: loadSwipeConfigurations)
+        .onChange(of: swipeConfigurations) { _, newValue in
+            saveSwipeConfigurations(newValue)
+        }
         .preferredColorScheme(.light)
+    }
+
+    private func loadSwipeConfigurations() {
+        guard let data = swipeConfigurationJSON.data(using: .utf8),
+              let stored = try? JSONDecoder().decode([String: MailSwipeConfiguration].self, from: data) else { return }
+        var restored: [MailAccount: MailSwipeConfiguration] = [:]
+        for account in MailAccount.allCases {
+            restored[account] = stored[account.rawValue] ?? .standard
+        }
+        swipeConfigurations = restored
+    }
+
+    private func saveSwipeConfigurations(_ configurations: [MailAccount: MailSwipeConfiguration]) {
+        let stored = Dictionary(uniqueKeysWithValues: configurations.map { ($0.key.rawValue, $0.value) })
+        guard let data = try? JSONEncoder().encode(stored),
+              let encoded = String(data: data, encoding: .utf8) else { return }
+        swipeConfigurationJSON = encoded
     }
 
     private var header: some View {
