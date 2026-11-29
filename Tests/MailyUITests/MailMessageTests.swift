@@ -122,6 +122,24 @@ final class MailMessageTests: XCTestCase {
         XCTAssertTrue(MailConversation.group([noThread]).isEmpty)
     }
 
+    func testOpeningConversationMarksEveryMessageReadOnlyInThatAccountAndThread() {
+        let first = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Plan", preview: "First", timeLabel: "10:00", account: .gmail, initials: "A", isUnread: true, category: "Personal")
+        let second = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Re: Plan", preview: "Second", timeLabel: "10:05", account: .gmail, initials: "A", isUnread: true, category: "Personal")
+        let otherThread = MailMessage(threadID: "thread-2", sender: "Alex", subject: "Other", preview: "Other thread", timeLabel: "10:06", account: .gmail, initials: "A", isUnread: true, category: "Personal")
+        let otherAccount = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Other mailbox", preview: "iCloud", timeLabel: "10:07", account: .iCloud, initials: "A", isUnread: true, category: "Personal")
+
+        let updated = MailConversation.markingAllAsRead(
+            in: [first, second, otherThread, otherAccount],
+            account: .gmail,
+            threadID: "thread-1"
+        )
+
+        XCTAssertFalse(updated[0].isUnread)
+        XCTAssertFalse(updated[1].isUnread)
+        XCTAssertTrue(updated[2].isUnread)
+        XCTAssertTrue(updated[3].isUnread)
+    }
+
     func testReplyDraftUsesConversationAccountAndReplySubject() {
         let first = MailMessage(threadID: "thread-7", sender: "Morgan", subject: "Project update", preview: "Earlier note", timeLabel: "09:00", account: .gmail, initials: "M", category: "Personal")
         let latest = MailMessage(threadID: "thread-7", sender: "Morgan", subject: "Re: Project update", preview: "Latest note", timeLabel: "09:30", account: .gmail, initials: "M", category: "Personal")
