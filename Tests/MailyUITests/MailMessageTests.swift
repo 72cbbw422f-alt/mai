@@ -70,6 +70,32 @@ final class MailMessageTests: XCTestCase {
         XCTAssertTrue(message.matches(searchQuery: "   "))
     }
 
+    func testDefaultSwipeConfigurationMatchesProductDirection() {
+        let config = MailSwipeConfiguration.standard
+        XCTAssertEqual(config.action(for: -60), .archive)
+        XCTAssertEqual(config.action(for: -170), .delete)
+        XCTAssertEqual(config.action(for: 60), .toggleRead)
+        XCTAssertEqual(config.action(for: 170), .snooze)
+        XCTAssertNil(config.action(for: 20))
+    }
+
+    func testSwipeConfigurationCanBeCustomizedAndEncoded() throws {
+        let config = MailSwipeConfiguration(
+            leftShort: .star,
+            leftLong: .delete,
+            rightShort: .markImportant,
+            rightLong: .archive
+        )
+
+        XCTAssertEqual(config.action(for: -60), .star)
+        XCTAssertEqual(config.action(for: -170), .delete)
+        XCTAssertEqual(config.action(for: 60), .markImportant)
+        XCTAssertEqual(config.action(for: 170), .archive)
+
+        let data = try JSONEncoder().encode(config)
+        XCTAssertEqual(try JSONDecoder().decode(MailSwipeConfiguration.self, from: data), config)
+    }
+
     func testSearchDoesNotMatchUnrelatedText() {
         XCTAssertFalse(makeMessage().matches(searchQuery: "airport"))
     }
