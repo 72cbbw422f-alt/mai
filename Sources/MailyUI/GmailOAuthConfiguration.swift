@@ -22,11 +22,12 @@ public struct GmailOAuthConfiguration: Equatable {
     public init(clientID: String, redirectURI: URL, scopes: [String] = GmailOAuthConfiguration.defaultScopes) {
         self.clientID = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
         self.redirectURI = redirectURI
-        self.scopes = Array(NSOrderedSet(array: scopes)) as? [String] ?? scopes
+        var seenScopes = Set<String>()
+        self.scopes = scopes.filter { seenScopes.insert($0).inserted }
     }
 
     public var isConfigured: Bool {
-        !clientID.isEmpty && redirectURI.scheme != nil && redirectURI.host != nil
+        !clientID.isEmpty && redirectURI.scheme != nil && !redirectURI.absoluteString.isEmpty
     }
 
     /// Builds the authorization URL for the system browser / ASWebAuthenticationSession.
