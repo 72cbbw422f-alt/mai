@@ -28,7 +28,8 @@
 - [ ] Provider-backed draft persistence, send, reply, reply-all and forward
 - [ ] Search, folders and provider synchronization
 - [x] Per-account configurable short and long swipe actions in the local preview
-- [ ] Provider-backed swipe actions with undo and per-account persistence
+- [x] Persist per-account swipe preferences locally between app launches
+- [ ] Provider-backed swipe actions with undo and provider synchronization
 
 ## Phase 2 — Identity and workflow
 - [ ] Verified sender/company logos with safe fallback
