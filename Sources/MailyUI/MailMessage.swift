@@ -141,7 +141,7 @@ public struct MailConversation: Identifiable, Equatable {
             case (nil, _?): return false
             case (nil, nil): return lhs.offset < rhs.offset
             }
-        }.map(\\.element)
+        }.map(\.element)
     }
 
     /// Returns a copy of the message collection with every message in one provider
