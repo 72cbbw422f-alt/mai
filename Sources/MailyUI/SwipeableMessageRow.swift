@@ -112,6 +112,18 @@ public struct SwipeableMessageRow: View {
         }
     }
 
+    private func statusMark(_ title: String, symbol: String, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 8, weight: .semibold))
+            Text(title)
+                .font(.system(size: 9, weight: .semibold))
+        }
+        .foregroundStyle(color)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+    }
+
     private var messageContent: some View {
         HStack(alignment: .top, spacing: 13) {
             ZStack {
@@ -165,6 +177,19 @@ public struct SwipeableMessageRow: View {
                         Circle()
                             .fill(MailyPalette.cobalt)
                             .frame(width: 6, height: 6)
+                            .accessibilityLabel("Unread")
+                    }
+                    if message.isVIP {
+                        statusMark("VIP", symbol: "star.fill", color: MailyPalette.cobalt)
+                    }
+                    if message.needsReply {
+                        statusMark("Reply", symbol: "arrowshape.turn.up.left.fill", color: MailyPalette.vermilion)
+                    }
+                    if message.isWaitingForReply {
+                        statusMark("Waiting", symbol: "hourglass", color: MailyPalette.slate)
+                    }
+                    if message.isToDo {
+                        statusMark("To do", symbol: "checkmark.circle", color: MailyPalette.slate)
                     }
                 }
                 .font(.system(size: 10, weight: .medium))
