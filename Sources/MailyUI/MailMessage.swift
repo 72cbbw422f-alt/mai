@@ -77,6 +77,8 @@ public struct MailMessage: Identifiable, Equatable {
     public let id: UUID
     /// Stable provider message identifier, retained across inbox refreshes.
     public var providerMessageID: String?
+    /// RFC 5322 Message-ID header used to construct standards-compliant replies.
+    public var rfcMessageID: String?
     /// Provider-supplied conversation/thread identifier. Nil means this message stands alone.
     public var threadID: String?
     public var sender: String
@@ -116,6 +118,7 @@ public struct MailMessage: Identifiable, Equatable {
     public init(
         id: UUID = UUID(),
         providerMessageID: String? = nil,
+        rfcMessageID: String? = nil,
         threadID: String? = nil,
         sender: String,
         senderEmail: String? = nil,
@@ -139,6 +142,7 @@ public struct MailMessage: Identifiable, Equatable {
     ) {
         self.id = id
         self.providerMessageID = providerMessageID
+        self.rfcMessageID = rfcMessageID
         self.threadID = threadID
         self.sender = sender
         self.senderEmail = senderEmail
@@ -213,6 +217,7 @@ public extension MailMessage {
             refreshed = MailMessage(
                 id: previous.id,
                 providerMessageID: incoming.providerMessageID,
+                rfcMessageID: incoming.rfcMessageID,
                 threadID: incoming.threadID,
                 sender: incoming.sender,
                 senderEmail: incoming.senderEmail,
@@ -338,6 +343,7 @@ public struct MailAccountIdentity: Equatable {
 public struct MailReplyDraft: Equatable {
     public let account: MailAccount
     public let threadID: String
+    public let inReplyToMessageID: String?
     public let mode: MailReplyMode
     public let recipients: [MailAddress]
     public var recipient: String { recipients.first?.name ?? "" }
@@ -352,6 +358,7 @@ public struct MailReplyDraft: Equatable {
         let latest = conversation.latestMessage
         self.account = conversation.account
         self.threadID = conversation.threadID
+        self.inReplyToMessageID = latest.rfcMessageID
         self.mode = mode
 
         let sender = MailAddress(name: latest.sender, email: latest.senderEmail)
