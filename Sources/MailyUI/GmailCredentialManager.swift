@@ -33,9 +33,12 @@ public struct GmailCredentialManager {
     }
 
     public func hasRefreshToken(for account: MailAccount = .gmail) -> Bool {
-        guard account == .gmail,
-              let token = try? store.read(for: account, kind: .refreshToken) else { return false }
-        return !(token ?? "").isEmpty
+        guard account == .gmail else { return false }
+        do {
+            return try store.read(for: account, kind: .refreshToken)?.isEmpty == false
+        } catch {
+            return false
+        }
     }
 
     /// Returns a still-valid token, or refreshes it before returning.
