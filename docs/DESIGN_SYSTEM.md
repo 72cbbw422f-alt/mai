@@ -14,11 +14,10 @@ The interface is light-first. Dark mode is a considered alternate theme, not the
 ## Brand
 
 - Wordmark: **maily**, lowercase.
-- Primary symbol: a folded, geometric envelope. It is a standalone pictogram, not a letterform.
-- Primary brand color: Cobalt.
-- Supporting mark colors: warm paper, porcelain white and a small vermilion registration accent.
-- The envelope silhouette must remain recognizable at small app-icon sizes and in monochrome contexts.
-- Avoid letter-based monograms and generic mail-outline glyphs.
+- Primary symbol: a simple, bold blue envelope with a distinctive pale-cyan folded flap. The symbol is a pictogram, not a letterform.
+- App icon background: a soft vertical wash from pale aqua to warm ivory.
+- No red notification square, monogram, or extra decorative mark in the approved icon.
+- Keep the envelope silhouette clean and legible at small sizes.
 
 ## Color tokens
 
@@ -28,14 +27,15 @@ The interface is light-first. Dark mode is a considered alternate theme, not the
 | Porcelain | #FBFAF7 | Raised surfaces and message rows |
 | Ink | #17212B | Primary text |
 | Slate | #68737D | Secondary text and metadata |
-| Cobalt | #2448D8 | Primary actions, selected states, links |
-| Vermilion | #D94B3D | Destructive actions and rare emphasis |
-| Acid | #D8E66A | Unread/attention accent, used sparingly |
+| Cobalt | #2677F2 | Primary actions and links |
+| Sky | #65D5FF | Brand envelope flap |
+| Aqua | #D6F8F3 | App icon background highlight |
+| Vermilion | #D94B3D | Destructive actions, not the logo |
 | Rule | #D9D6CE | Hairlines and separators |
 | Sage | #DCE9DF | Positive/success state |
 | Lilac | #E9E2F2 | Snoozed state |
 
-Do not use the previous black-and-orange visual identity. Avoid generic all-blue iOS styling: cobalt is a deliberate brand accent, not a tint for every control.
+The app icon uses its own aqua-to-ivory background. Do not apply the previous black-and-orange visual identity.
 
 ## Typography and layout
 
