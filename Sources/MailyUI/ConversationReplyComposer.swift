@@ -38,7 +38,7 @@ public struct ConversationReplyComposer: View {
                 VStack(alignment: .leading, spacing: 0) {
                     detailRow(label: "FROM", value: draft.account.title)
                     Divider().overlay(MailyPalette.rule)
-                    detailRow(label: "TO", value: draft.recipient)
+                    detailRow(label: "TO", value: draft.recipientSummary)
                     Divider().overlay(MailyPalette.rule)
                     detailRow(label: "SUBJECT", value: draft.subject)
                     Divider().overlay(MailyPalette.rule)
