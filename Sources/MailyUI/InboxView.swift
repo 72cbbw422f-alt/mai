@@ -14,6 +14,10 @@ public struct InboxView: View {
     @State private var isSwipeSettingsPresented = false
     @State private var isAccountSettingsPresented = false
     @AppStorage("maily.accountIdentities.v1") private var accountIdentityJSON = ""
+    @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
+    @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
+    @State private var isGmailSyncing = false
+    @State private var gmailSyncMessage: String?
     @State private var accountIdentities: [MailAccount: String] = [:]
     @AppStorage("maily.swipeConfigurations.v1") private var swipeConfigurationJSON = ""
     @State private var swipeConfigurations: [MailAccount: MailSwipeConfiguration] = [
@@ -122,11 +126,16 @@ public struct InboxView: View {
             SwipeSettingsView(configurations: $swipeConfigurations)
         }
         .sheet(isPresented: $isAccountSettingsPresented) {
-            MailAccountSettingsView(identities: $accountIdentities, swipeConfigurations: $swipeConfigurations)
+            MailAccountSettingsView(
+                identities: $accountIdentities,
+                swipeConfigurations: $swipeConfigurations,
+                onGmailConnected: { _ in Task { await refreshGmailInbox() } }
+            )
         }
         .onAppear {
             loadSwipeConfigurations()
             loadAccountIdentities()
+            Task { await restoreGmailInboxIfConnected() }
         }
         .onChange(of: swipeConfigurations) { _, newValue in
             saveSwipeConfigurations(newValue)
@@ -135,6 +144,37 @@ public struct InboxView: View {
             saveAccountIdentities(newValue)
         }
         .preferredColorScheme(.light)
+    }
+
+    @MainActor
+    private func restoreGmailInboxIfConnected() async {
+        let manager = GmailCredentialManager()
+        guard manager.hasRefreshToken(),
+              !gmailClientID.isEmpty,
+              let redirect = URL(string: gmailRedirectURI),
+              redirect.scheme != nil else { return }
+        await refreshGmailInbox()
+    }
+
+    @MainActor
+    private func refreshGmailInbox() async {
+        guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil else {
+            gmailSyncMessage = "Gmail redirect URI is not configured"
+            return
+        }
+        isGmailSyncing = true
+        defer { isGmailSyncing = false }
+
+        do {
+            let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+            let provider = GmailProvider(configuration: configuration)
+            let fetched = try await provider.fetchMessages()
+            messages.removeAll { $0.account == .gmail }
+            messages.append(contentsOf: fetched)
+            gmailSyncMessage = "Gmail synced · \(fetched.count) messages"
+        } catch {
+            gmailSyncMessage = "Gmail sync failed: \(error.localizedDescription)"
+        }
     }
 
     private func loadSwipeConfigurations() {
