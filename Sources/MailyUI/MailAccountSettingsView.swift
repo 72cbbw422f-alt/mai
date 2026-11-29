@@ -8,10 +8,12 @@ public struct MailAccountSettingsView: View {
 
     public init(
         identities: Binding<[MailAccount: String]>,
-        swipeConfigurations: Binding<[MailAccount: MailSwipeConfiguration]>
+        swipeConfigurations: Binding<[MailAccount: MailSwipeConfiguration]>,
+        onGmailConnected: @escaping (String) -> Void = { _ in }
     ) {
         self._identities = identities
         self._swipeConfigurations = swipeConfigurations
+        self.onGmailConnected = onGmailConnected
     }
 
     public var body: some View {
@@ -30,6 +32,7 @@ public struct MailAccountSettingsView: View {
                 Section {
                     GmailConnectionSettingsView { email in
                         identities[.gmail] = email
+                        onGmailConnected(email)
                     }
                 } header: {
                     Text("Gmail connection")
