@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
 public struct SwipeableMessageRow: View {
     public let message: MailMessage
@@ -83,7 +85,9 @@ public struct SwipeableMessageRow: View {
                         horizontalOffset = 0
                     }
                     if let action {
+                        #if canImport(UIKit)
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        #endif
                         onAction(action)
                     }
                 }
