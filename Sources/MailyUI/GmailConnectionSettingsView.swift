@@ -87,7 +87,7 @@ public struct GmailConnectionSettingsView: View {
                 .disabled(!canConnect || isConnecting)
             }
 
-            Text("Maily needs Gmail modify access for archive, trash, read status and stars. If Gmail was connected before this permission was added, disconnect it and connect again to approve the updated access.")
+            Text("Maily needs Gmail modify and send access for mailbox actions and outgoing mail. If Gmail was connected before these permissions were added, disconnect it and connect again to approve the updated access.")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(MailyPalette.cobalt)
                 .fixedSize(horizontal: false, vertical: true)
