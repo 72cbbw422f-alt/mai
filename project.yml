@@ -1,0 +1,28 @@
+name: Maily
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  MailyUI:
+    path: .
+
+targets:
+  Maily:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/MailyApp
+    dependencies:
+      - package: MailyUI
+        product: MailyUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.maily.ios
+        PRODUCT_NAME: Maily
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Maily
+        CODE_SIGNING_ALLOWED: NO
