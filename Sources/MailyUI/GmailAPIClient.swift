@@ -305,12 +305,12 @@ public enum GmailMessageMapper {
                 isEscaped = false
                 continue
             }
-            if character == "\\\\" && isInsideQuotes {
+            if character == "\\" && isInsideQuotes {
                 current.append(character)
                 isEscaped = true
                 continue
             }
-            if character == "\\\"" {
+            if character == "\"" {
                 isInsideQuotes.toggle()
                 current.append(character)
                 continue
