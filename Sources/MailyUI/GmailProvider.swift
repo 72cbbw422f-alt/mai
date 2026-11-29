@@ -143,6 +143,30 @@ public struct GmailProvider: MailProvider {
         return GmailHistoryDelta(changedMessages: fetched, removedMessageIDs: deletedIDs, historyID: latestHistoryID)
     }
 
+    /// Applies a user action to the remote Gmail message. Delete uses Trash so it remains recoverable.
+    public func perform(_ action: MailSwipeAction, on message: MailMessage) async throws {
+        guard message.account == .gmail, let id = message.providerMessageID, !id.isEmpty else {
+            throw MailProviderError.invalidMessage
+        }
+        switch action {
+        case .archive:
+            try await client.modifyMessage(id: id, removeLabelIDs: ["INBOX"])
+        case .delete:
+            try await client.trashMessage(id: id)
+        case .toggleRead:
+            if message.isUnread { try await client.modifyMessage(id: id, removeLabelIDs: ["UNREAD"]) }
+            else { try await client.modifyMessage(id: id, addLabelIDs: ["UNREAD"]) }
+        case .star:
+            if message.isFlagged { try await client.modifyMessage(id: id, removeLabelIDs: ["STARRED"]) }
+            else { try await client.modifyMessage(id: id, addLabelIDs: ["STARRED"]) }
+        case .markImportant:
+            if message.isImportant { try await client.modifyMessage(id: id, removeLabelIDs: ["IMPORTANT"]) }
+            else { try await client.modifyMessage(id: id, addLabelIDs: ["IMPORTANT"]) }
+        case .snooze:
+            throw MailProviderError.unsupportedOperation
+        }
+    }
+
     public func send(_ message: MailOutgoingMessage) async throws {
         throw MailProviderError.unsupportedOperation
     }
