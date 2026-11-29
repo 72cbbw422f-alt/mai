@@ -63,7 +63,8 @@ final class GmailRefreshTests: XCTestCase {
             preview: "",
             timeLabel: "",
             account: .iCloud,
-            initials: "I"
+            initials: "I",
+            category: "Inbox"
         )
         let fetched = MailMessage(
             providerMessageID: "same-id",
@@ -72,7 +73,8 @@ final class GmailRefreshTests: XCTestCase {
             preview: "",
             timeLabel: "",
             account: .gmail,
-            initials: "G"
+            initials: "G",
+            category: "Inbox"
         )
 
         let result = MailMessage.reconcilingProviderRefresh(
