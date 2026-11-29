@@ -51,6 +51,16 @@ public struct MailMessage: Identifiable, Equatable {
     public var isFlagged: Bool
     public var category: String
 
+    /// Matches a search query against the sender, subject, preview and category.
+    public func matches(searchQuery: String) -> Bool {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return true }
+        return sender.localizedStandardContains(query)
+            || subject.localizedStandardContains(query)
+            || preview.localizedStandardContains(query)
+            || category.localizedStandardContains(query)
+    }
+
     public init(
         id: UUID = UUID(),
         sender: String,
