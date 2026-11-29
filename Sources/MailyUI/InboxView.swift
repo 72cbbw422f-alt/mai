@@ -185,9 +185,15 @@ public struct InboxView: View {
             let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
             let provider = GmailProvider(configuration: configuration)
             let fetched = try await provider.fetchMessages()
+            let existingGmail = messages.filter { $0.account == .gmail }
+            let reconciledGmail = MailMessage.reconcilingProviderRefresh(
+                existing: existingGmail,
+                fetched: fetched,
+                account: .gmail
+            )
             messages.removeAll { $0.account == .gmail }
-            messages.append(contentsOf: fetched)
-            gmailSyncMessage = "Gmail synced · \(fetched.count) messages"
+            messages.append(contentsOf: reconciledGmail)
+            gmailSyncMessage = "Gmail synced · \(reconciledGmail.count) messages"
         } catch {
             gmailSyncMessage = "Gmail sync failed: \(error.localizedDescription)"
         }
