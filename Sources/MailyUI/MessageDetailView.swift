@@ -41,13 +41,15 @@ public struct MessageDetailView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Hello,")
-                        Text(message.preview)
-                        Text("This is a preview of the message-reading experience. The complete message body will be loaded from your connected email account.")
-                            .foregroundStyle(MailyPalette.slate)
-                        Text("Best regards,")
-                        Text(message.sender)
-                            .fontWeight(.semibold)
+                        if let bodyText = message.bodyText, !bodyText.isEmpty {
+                            Text(bodyText)
+                                .textSelection(.enabled)
+                        } else {
+                            Text(message.preview.isEmpty ? "No message body is available." : message.preview)
+                            Text("The provider did not return a readable plain-text body for this message.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(MailyPalette.slate)
+                        }
                     }
                     .font(.system(size: 16))
                     .lineSpacing(6)
