@@ -199,6 +199,40 @@ final class MailMessageTests: XCTestCase {
         XCTAssertEqual(draft.recipientSummary, "Morgan")
     }
 
+
+    func testReplyAllIncludesKnownToAndCcRecipientsWithoutDuplicates() {
+        let message = MailMessage(
+            threadID: "reply-all",
+            sender: "Morgan",
+            senderEmail: "morgan@example.com",
+            toRecipients: [
+                MailAddress(name: "Alex", email: "alex@example.com"),
+                MailAddress(name: "Morgan", email: "MORGAN@example.com")
+            ],
+            ccRecipients: [
+                MailAddress(name: "Jamie", email: "jamie@example.com"),
+                MailAddress(name: "Alex", email: "alex@example.com")
+            ],
+            subject: "Planning",
+            preview: "Latest note",
+            timeLabel: "09:30",
+            account: .gmail,
+            initials: "M",
+            category: "Personal"
+        )
+        let conversation = MailConversation(messages: [message])!
+
+        let reply = MailReplyDraft(conversation: conversation, mode: .reply)
+        let replyAll = MailReplyDraft(conversation: conversation, mode: .replyAll)
+
+        XCTAssertEqual(reply.recipients.map(\.email), ["morgan@example.com"])
+        XCTAssertEqual(replyAll.recipients.map(\.email), [
+            "morgan@example.com", "alex@example.com", "jamie@example.com"
+        ])
+        XCTAssertEqual(replyAll.recipientSummary,
+            "Morgan <morgan@example.com>, Alex <alex@example.com>, Jamie <jamie@example.com>")
+    }
+
     func testReplyDraftAddsReplyPrefixWhenMissing() {
         let message = MailMessage(threadID: "thread-8", sender: "Sam", subject: "Meeting notes", preview: "Notes", timeLabel: "11:00", account: .iCloud, initials: "S", category: "Personal")
         let conversation = MailConversation(messages: [message])!
