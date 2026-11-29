@@ -10,6 +10,11 @@ public struct InboxView: View {
     @State private var isSearchPresented = false
     @State private var searchQuery = ""
     @State private var isComposePresented = false
+    @State private var isSwipeSettingsPresented = false
+    @State private var swipeConfigurations: [MailAccount: MailSwipeConfiguration] = [
+        .iCloud: .standard,
+        .gmail: .standard
+    ]
 
     public init() {}
 
@@ -38,7 +43,8 @@ public struct InboxView: View {
                             SwipeableMessageRow(
                                 message: message,
                                 onAction: { action in handle(action, for: message) },
-                                onOpen: { open(message) }
+                                onOpen: { open(message) },
+                                swipeConfiguration: swipeConfigurations[message.account] ?? .standard
                             )
                         }
                     }
@@ -80,6 +86,9 @@ public struct InboxView: View {
             ComposeView(onClose: { isComposePresented = false })
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $isSwipeSettingsPresented) {
+            SwipeSettingsView(configurations: $swipeConfigurations)
         }
         .preferredColorScheme(.light)
     }
@@ -225,7 +234,11 @@ public struct InboxView: View {
             Spacer()
             navigationItem("folder", title: "Folders")
             Spacer()
-            navigationItem("slider.horizontal.3", title: "More")
+            Button { isSwipeSettingsPresented = true } label: {
+                navigationItem("slider.horizontal.3", title: "More")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("More settings")
         }
         .padding(.horizontal, 24)
         .padding(.top, 13)
