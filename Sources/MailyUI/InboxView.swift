@@ -452,6 +452,33 @@ public struct InboxView: View {
     }
 
     private func handle(_ action: MailSwipeAction, for message: MailMessage) {
+        guard messages.contains(where: { $0.id == message.id }) else { return }
+        if message.account == .gmail, message.providerMessageID != nil {
+            switch action {
+            case .snooze:
+                applyLocalAction(action, to: message)
+            default:
+                guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil, !gmailClientID.isEmpty else {
+                    gmailSyncMessage = "Gmail OAuth settings are incomplete"
+                    return
+                }
+                Task { @MainActor in
+                    do {
+                        let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+                        try await GmailProvider(configuration: configuration).perform(action, on: message)
+                        applyLocalAction(action, to: message)
+                        gmailSyncMessage = "Gmail action completed"
+                    } catch {
+                        gmailSyncMessage = "Gmail action failed: \\(error.localizedDescription)"
+                    }
+                }
+            }
+            return
+        }
+        applyLocalAction(action, to: message)
+    }
+
+    private func applyLocalAction(_ action: MailSwipeAction, to message: MailMessage) {
         guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
         switch action {
         case .archive, .delete, .snooze:
