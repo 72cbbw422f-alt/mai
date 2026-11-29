@@ -40,6 +40,8 @@ public enum InboxScope: String, CaseIterable, Identifiable {
 
 public struct MailMessage: Identifiable, Equatable {
     public let id: UUID
+    /// Provider-supplied conversation/thread identifier. Nil means this message stands alone.
+    public var threadID: String?
     public var sender: String
     public var subject: String
     public var preview: String
@@ -67,6 +69,7 @@ public struct MailMessage: Identifiable, Equatable {
 
     public init(
         id: UUID = UUID(),
+        threadID: String? = nil,
         sender: String,
         subject: String,
         preview: String,
@@ -83,6 +86,7 @@ public struct MailMessage: Identifiable, Equatable {
         category: String
     ) {
         self.id = id
+        self.threadID = threadID
         self.sender = sender
         self.subject = subject
         self.preview = preview
@@ -97,6 +101,50 @@ public struct MailMessage: Identifiable, Equatable {
         self.isWaitingForReply = isWaitingForReply
         self.isToDo = isToDo
         self.category = category
+    }
+}
+
+
+/// A provider-backed conversation. Messages are grouped only by an explicit thread ID,
+/// and only within the same account, so unrelated messages are never merged by subject.
+public struct MailConversation: Identifiable, Equatable {
+    public let account: MailAccount
+    public let threadID: String
+    public let messages: [MailMessage]
+
+    public var id: String { "\(account.rawValue):\(threadID)" }
+    public var messageCount: Int { messages.count }
+    public var unreadCount: Int { messages.filter(\.isUnread).count }
+    public var latestMessage: MailMessage { messages[0] }
+
+    public init?(messages: [MailMessage]) {
+        guard let first = messages.first,
+              let threadID = first.threadID,
+              !threadID.isEmpty,
+              messages.allSatisfy({ $0.account == first.account && $0.threadID == threadID }) else {
+            return nil
+        }
+        self.account = first.account
+        self.threadID = threadID
+        self.messages = messages
+    }
+
+    /// Preserves the order in which conversations first appear in the supplied inbox.
+    /// Messages without provider thread metadata remain individual conversations.
+    public static func group(_ messages: [MailMessage]) -> [MailConversation] {
+        var grouped: [String: [MailMessage]] = [:]
+        var order: [String] = []
+
+        for message in messages {
+            guard let threadID = message.threadID, !threadID.isEmpty else { continue }
+            let key = "\(message.account.rawValue):\(threadID)"
+            if grouped[key] == nil { order.append(key) }
+            grouped[key, default: []].append(message)
+        }
+
+        return order.compactMap { key in
+            grouped[key].flatMap(MailConversation.init(messages:))
+        }
     }
 }
 
