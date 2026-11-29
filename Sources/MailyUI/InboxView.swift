@@ -3,7 +3,8 @@ import SwiftUI
 public struct InboxView: View {
     @State private var selectedScope: InboxScope = .all
     @State private var messages = Self.previewMessages
-    @State private var selectedMessage: MailMessage?\n    @State private var selectedConversation: MailConversation?
+    @State private var selectedMessage: MailMessage?
+    @State private var selectedConversation: MailConversation?
     @State private var undoMessage: MailMessage?
     @State private var undoIndex: Int?
     @State private var undoTitle = "Message moved"
