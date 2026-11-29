@@ -50,6 +50,18 @@ public struct InboxView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             accountPicker
+            if isGmailSyncing || gmailSyncMessage != nil {
+                HStack(spacing: 8) {
+                    if isGmailSyncing { ProgressView().controlSize(.small) }
+                    Text(gmailSyncMessage ?? "Syncing Gmail…")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(MailyPalette.slate)
+                    Spacer()
+                }
+                .padding(.horizontal, 22)
+                .padding(.bottom, 8)
+                .background(MailyPalette.paper)
+            }
             ScrollView {
                 LazyVStack(spacing: 0) {
                     sectionHeader
