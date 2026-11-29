@@ -2,6 +2,18 @@ import XCTest
 @testable import MailyUI
 
 final class MailMessageTests: XCTestCase {
+    private func makeMessage() -> MailMessage {
+        MailMessage(
+            sender: "IKEA Family",
+            subject: "A little inspiration for home",
+            preview: "Discover this month's ideas and new arrivals",
+            timeLabel: "08:16",
+            account: .gmail,
+            initials: "I",
+            category: "Newsletter"
+        )
+    }
+
     func testAllMailIncludesBothAccounts() {
         XCTAssertTrue(InboxScope.all.includes(.iCloud))
         XCTAssertTrue(InboxScope.all.includes(.gmail))
@@ -32,5 +44,25 @@ final class MailMessageTests: XCTestCase {
         XCTAssertTrue(message.isImportant)
         XCTAssertTrue(message.isFlagged)
         XCTAssertEqual(message.account, .iCloud)
+    }
+
+    func testSearchMatchesSenderSubjectPreviewAndCategory() {
+        let message = makeMessage()
+
+        XCTAssertTrue(message.matches(searchQuery: "ikea"))
+        XCTAssertTrue(message.matches(searchQuery: "inspiration"))
+        XCTAssertTrue(message.matches(searchQuery: "new arrivals"))
+        XCTAssertTrue(message.matches(searchQuery: "newsletter"))
+    }
+
+    func testSearchTrimsWhitespaceAndTreatsEmptyQueryAsMatch() {
+        let message = makeMessage()
+
+        XCTAssertTrue(message.matches(searchQuery: "  IKEA  "))
+        XCTAssertTrue(message.matches(searchQuery: "   "))
+    }
+
+    func testSearchDoesNotMatchUnrelatedText() {
+        XCTAssertFalse(makeMessage().matches(searchQuery: "airport"))
     }
 }
