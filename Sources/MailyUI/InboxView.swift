@@ -141,7 +141,11 @@ public struct InboxView: View {
             MailAccountSettingsView(
                 identities: $accountIdentities,
                 swipeConfigurations: $swipeConfigurations,
-                onGmailConnected: { _ in Task { await refreshGmailInbox() } }
+                onGmailConnected: { _ in Task { await refreshGmailInbox() } },
+                onGmailDisconnected: {
+                    messages.removeAll { $0.account == .gmail }
+                    gmailSyncMessage = "Gmail disconnected"
+                }
             )
         }
         .onAppear {
