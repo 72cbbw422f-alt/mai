@@ -5,6 +5,7 @@ public enum MailCredentialKind: String, CaseIterable {
     case accessToken
     case refreshToken
     case appPassword
+    case accessTokenExpiresAt
 }
 
 public enum MailCredentialStoreError: Error, Equatable {
