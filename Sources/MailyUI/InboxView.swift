@@ -480,6 +480,10 @@ public struct InboxView: View {
 
     private func applyLocalAction(_ action: MailSwipeAction, to message: MailMessage, allowsUndo: Bool = true) {
         guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
+        if !allowsUndo {
+            undoMessage = nil
+            undoIndex = nil
+        }
         switch action {
         case .archive, .delete, .snooze:
             if allowsUndo {
