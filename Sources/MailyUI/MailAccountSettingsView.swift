@@ -70,6 +70,13 @@ public struct MailAccountSettingsView: View {
             ))
             .font(.system(size: 15))
             .autocorrectionDisabled()
+
+            if let address = identities[account], !address.isEmpty,
+               !MailAddress.isValidEmailAddress(address) {
+                Label("Enter a valid email address", systemImage: "exclamationmark.circle")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(MailyPalette.vermilion)
+            }
         }
         .padding(.vertical, 4)
     }
