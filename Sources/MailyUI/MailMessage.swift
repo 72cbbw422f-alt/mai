@@ -177,7 +177,7 @@ public struct MailReplyDraft: Equatable {
         self.threadID = conversation.threadID
         self.mode = mode
         self.recipient = latest.sender
-        self.subject = latest.subject.localizedCaseInsensitiveHasPrefix("re:")
+        self.subject = latest.subject.lowercased().hasPrefix("re:")
             ? latest.subject
             : "Re: " + latest.subject
         self.body = body
