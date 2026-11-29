@@ -106,7 +106,7 @@ public struct GmailConnectionSettingsView: View {
     }
 
     private func restoreConnectionState() {
-        guard GmailCredentialManager().hasRefreshToken(), !savedConnectedEmail.isEmpty else {
+        guard GmailCredentialManager().hasCredentials(), !savedConnectedEmail.isEmpty else {
             isConnected = false
             connectedEmail = nil
             return
