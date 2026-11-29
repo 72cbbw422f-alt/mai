@@ -148,6 +148,42 @@ public struct MailConversation: Identifiable, Equatable {
     }
 }
 
+
+public enum MailReplyMode: String, CaseIterable, Identifiable {
+    case reply
+    case replyAll
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .reply: "Reply"
+        case .replyAll: "Reply all"
+        }
+    }
+}
+
+/// A local reply draft. Provider delivery is deliberately handled by a future account integration.
+public struct MailReplyDraft: Equatable {
+    public let account: MailAccount
+    public let threadID: String
+    public let mode: MailReplyMode
+    public let recipient: String
+    public let subject: String
+    public var body: String
+
+    public init(conversation: MailConversation, mode: MailReplyMode, body: String = "") {
+        let latest = conversation.latestMessage
+        self.account = conversation.account
+        self.threadID = conversation.threadID
+        self.mode = mode
+        self.recipient = latest.sender
+        self.subject = latest.subject.localizedCaseInsensitiveHasPrefix("re:")
+            ? latest.subject
+            : "Re: " + latest.subject
+        self.body = body
+    }
+}
+
 public enum MailSwipeAction: String, CaseIterable, Identifiable, Codable {
     case archive
     case delete
