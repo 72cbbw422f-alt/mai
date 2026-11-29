@@ -2,7 +2,7 @@ import Foundation
 
 /// A provider authorization result. The provider implementation is responsible
 /// for storing credentials securely; this value contains no access token.
-public struct MailProviderAuthorization: Equatable, Sendable {
+public struct MailProviderAuthorization: Equatable {
     public let emailAddress: String
 
     public init(emailAddress: String) {
@@ -11,7 +11,7 @@ public struct MailProviderAuthorization: Equatable, Sendable {
 }
 
 /// A provider-neutral message payload for future send and reply integrations.
-public struct MailOutgoingMessage: Equatable, Sendable {
+public struct MailOutgoingMessage: Equatable {
     public let account: MailAccount
     public var to: [MailAddress]
     public var cc: [MailAddress]
