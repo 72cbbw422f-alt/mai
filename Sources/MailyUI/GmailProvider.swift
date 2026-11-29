@@ -57,22 +57,28 @@ public struct GmailProvider: MailProvider {
             pageToken = next
         }
 
-        // Resolve full messages concurrently while preserving provider order.
+        // Resolve messages in small concurrent batches. This is faster than a
+        // serial loop without opening an unbounded number of requests at once.
         let client = self.client
-        return try await withThrowingTaskGroup(of: (Int, MailMessage).self) { group in
-            for (index, reference) in references.enumerated() {
-                group.addTask {
-                    let fullMessage = try await client.message(id: reference.id)
-                    return (index, GmailMessageMapper.map(fullMessage))
+        let concurrencyLimit = 8
+        var ordered = Array<MailMessage?>(repeating: nil, count: references.count)
+
+        for batchStart in stride(from: 0, to: references.count, by: concurrencyLimit) {
+            let batchEnd = min(batchStart + concurrencyLimit, references.count)
+            try await withThrowingTaskGroup(of: (Int, MailMessage).self) { group in
+                for index in batchStart..<batchEnd {
+                    let reference = references[index]
+                    group.addTask {
+                        let fullMessage = try await client.message(id: reference.id)
+                        return (index, GmailMessageMapper.map(fullMessage))
+                    }
+                }
+                for try await (index, message) in group {
+                    ordered[index] = message
                 }
             }
-
-            var ordered = Array<MailMessage?>(repeating: nil, count: references.count)
-            for try await (index, message) in group {
-                ordered[index] = message
-            }
-            return ordered.compactMap { $0 }
         }
+        return ordered.compactMap { $0 }
     }
 
     public func send(_ message: MailOutgoingMessage) async throws {
