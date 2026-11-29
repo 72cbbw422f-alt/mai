@@ -212,7 +212,6 @@ public struct InboxView: View {
 
             // First sync or expired history: establish a watermark, take a full
             // inbox snapshot, then replay changes that happened during that fetch.
-            let startingProfile = try await provider.authorize()
             let profile = try await GmailAPIClient { try await GmailCredentialManager().validAccessToken(configuration: configuration) }.profile()
             let fetched = try await provider.fetchMessages()
             var reconciled = MailMessage.reconcilingProviderRefresh(
@@ -235,7 +234,6 @@ public struct InboxView: View {
             }
             messages.removeAll { $0.account == .gmail }
             messages.append(contentsOf: reconciled)
-            _ = startingProfile
             gmailSyncMessage = "Gmail full sync · \(reconciled.count) messages"
         } catch {
             gmailSyncMessage = "Gmail sync failed: \(error.localizedDescription)"
