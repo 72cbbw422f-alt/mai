@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public struct SwipeableMessageRow: View {
     public let message: MailMessage
@@ -71,6 +72,7 @@ public struct SwipeableMessageRow: View {
                         horizontalOffset = 0
                     }
                     if let action {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         onAction(action)
                     }
                 }
