@@ -190,17 +190,13 @@ public struct InboxView: View {
             if !gmailHistoryID.isEmpty {
                 do {
                     let delta = try await provider.fetchHistoryChanges(since: gmailHistoryID)
-                    var updated = existingGmail.filter { message in
-                        guard let id = message.providerMessageID else { return true }
-                        return !delta.removedMessageIDs.contains(id)
-                    }
-                    updated = MailMessage.reconcilingProviderRefresh(
-                        existing: updated,
-                        fetched: delta.changedMessages,
+                    let updated = MailMessage.applyingHistoryDelta(
+                        existing: messages,
+                        changed: delta.changedMessages,
+                        removedProviderIDs: delta.removedMessageIDs,
                         account: .gmail
                     )
-                    messages.removeAll { $0.account == .gmail }
-                    messages.append(contentsOf: updated)
+                    messages = updated
                     gmailHistoryID = delta.historyID
                     gmailSyncMessage = "Gmail updated · \(delta.changedMessages.count) changed"
                     return
@@ -221,15 +217,12 @@ public struct InboxView: View {
             )
             if let startingHistoryID = profile.historyId {
                 let catchUp = try await provider.fetchHistoryChanges(since: startingHistoryID)
-                reconciled = reconciled.filter { message in
-                    guard let id = message.providerMessageID else { return true }
-                    return !catchUp.removedMessageIDs.contains(id)
-                }
-                reconciled = MailMessage.reconcilingProviderRefresh(
+                reconciled = MailMessage.applyingHistoryDelta(
                     existing: reconciled,
-                    fetched: catchUp.changedMessages,
+                    changed: catchUp.changedMessages,
+                    removedProviderIDs: catchUp.removedMessageIDs,
                     account: .gmail
-                )
+                ).filter { $0.account == .gmail }
                 gmailHistoryID = catchUp.historyID
             }
             messages.removeAll { $0.account == .gmail }
