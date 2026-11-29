@@ -1,6 +1,12 @@
 import Foundation
 
-public struct GmailHistoryDelta: Equatable {\n    public let changedMessages: [MailMessage]\n    public let removedMessageIDs: Set<String>\n    public let historyID: String\n}\n\n/// Read-capable Gmail provider backed by Gmail REST API and secure token renewal.
+public struct GmailHistoryDelta: Equatable {
+    public let changedMessages: [MailMessage]
+    public let removedMessageIDs: Set<String>
+    public let historyID: String
+}
+
+/// Read-capable Gmail provider backed by Gmail REST API and secure token renewal.
 /// Sending remains disabled until MIME composition and delivery are implemented.
 public struct GmailProvider: MailProvider {
     public let account: MailAccount = .gmail
@@ -81,7 +87,57 @@ public struct GmailProvider: MailProvider {
         return ordered.compactMap { $0 }
     }
 
-    /// Fetches changes since a previously persisted Gmail history watermark.\n    /// A 404 is intentionally surfaced so the caller can perform a full resync\n    /// when Google has expired the requested history window.\n    public func fetchHistoryChanges(since historyID: String) async throws -> GmailHistoryDelta {\n        guard !historyID.isEmpty else { throw MailProviderError.invalidAccount }\n        var pageToken: String?\n        var changedIDs = Set<String>()\n        var deletedIDs = Set<String>()\n        var latestHistoryID = historyID\n\n        repeat {\n            let page = try await client.history(startHistoryID: historyID, pageToken: pageToken)\n            if let value = page.historyId { latestHistoryID = value }\n            for record in page.history ?? [] {\n                for message in record.messages ?? [] { changedIDs.insert(message.id) }\n                for item in record.messagesAdded ?? [] { changedIDs.insert(item.message.id) }\n                for item in record.labelsAdded ?? [] { changedIDs.insert(item.message.id) }\n                for item in record.labelsRemoved ?? [] { changedIDs.insert(item.message.id) }\n                for item in record.messagesDeleted ?? [] {\n                    deletedIDs.insert(item.message.id)\n                    changedIDs.remove(item.message.id)\n                }\n            }\n            pageToken = page.nextPageToken\n        } while pageToken?.isEmpty == false\n\n        let ids = Array(changedIDs).sorted()\n        var fetched = [MailMessage]()\n        for batchStart in stride(from: 0, to: ids.count, by: 8) {\n            let batchEnd = min(batchStart + 8, ids.count)\n            try await withThrowingTaskGroup(of: (String, MailMessage?).self) { group in\n                for id in ids[batchStart..<batchEnd] {\n                    group.addTask {\n                        do {\n                            let message = try await client.message(id: id)\n                            guard (message.labelIds ?? []).contains("INBOX") else { return (id, nil) }\n                            return (id, GmailMessageMapper.map(message))\n                        } catch GmailAPIError.httpStatus(404) {\n                            return (id, nil)\n                        }\n                    }\n                }\n                for try await (id, message) in group {\n                    if let message { fetched.append(message) } else { deletedIDs.insert(id) }\n                }\n            }\n        }\n        return GmailHistoryDelta(changedMessages: fetched, removedMessageIDs: deletedIDs, historyID: latestHistoryID)\n    }\n\n    public func send(_ message: MailOutgoingMessage) async throws {
+    /// Fetches changes since a previously persisted Gmail history watermark.
+    /// A 404 is intentionally surfaced so the caller can perform a full resync
+    /// when Google has expired the requested history window.
+    public func fetchHistoryChanges(since historyID: String) async throws -> GmailHistoryDelta {
+        guard !historyID.isEmpty else { throw MailProviderError.invalidAccount }
+        var pageToken: String?
+        var changedIDs = Set<String>()
+        var deletedIDs = Set<String>()
+        var latestHistoryID = historyID
+
+        repeat {
+            let page = try await client.history(startHistoryID: historyID, pageToken: pageToken)
+            if let value = page.historyId { latestHistoryID = value }
+            for record in page.history ?? [] {
+                for message in record.messages ?? [] { changedIDs.insert(message.id) }
+                for item in record.messagesAdded ?? [] { changedIDs.insert(item.message.id) }
+                for item in record.labelsAdded ?? [] { changedIDs.insert(item.message.id) }
+                for item in record.labelsRemoved ?? [] { changedIDs.insert(item.message.id) }
+                for item in record.messagesDeleted ?? [] {
+                    deletedIDs.insert(item.message.id)
+                    changedIDs.remove(item.message.id)
+                }
+            }
+            pageToken = page.nextPageToken
+        } while pageToken?.isEmpty == false
+
+        let ids = Array(changedIDs).sorted()
+        var fetched = [MailMessage]()
+        for batchStart in stride(from: 0, to: ids.count, by: 8) {
+            let batchEnd = min(batchStart + 8, ids.count)
+            try await withThrowingTaskGroup(of: (String, MailMessage?).self) { group in
+                for id in ids[batchStart..<batchEnd] {
+                    group.addTask {
+                        do {
+                            let message = try await client.message(id: id)
+                            guard (message.labelIds ?? []).contains("INBOX") else { return (id, nil) }
+                            return (id, GmailMessageMapper.map(message))
+                        } catch GmailAPIError.httpStatus(404) {
+                            return (id, nil)
+                        }
+                    }
+                }
+                for try await (id, message) in group {
+                    if let message { fetched.append(message) } else { deletedIDs.insert(id) }
+                }
+            }
+        }
+        return GmailHistoryDelta(changedMessages: fetched, removedMessageIDs: deletedIDs, historyID: latestHistoryID)
+    }
+
+    public func send(_ message: MailOutgoingMessage) async throws {
         throw MailProviderError.unsupportedOperation
     }
 }
