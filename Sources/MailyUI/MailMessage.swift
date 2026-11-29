@@ -220,6 +220,17 @@ public enum MailReplyMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// Optional identity supplied by a connected mailbox or explicit account settings.
+public struct MailAccountIdentity: Equatable {
+    public let account: MailAccount
+    public let emailAddress: String
+
+    public init(account: MailAccount, emailAddress: String) {
+        self.account = account
+        self.emailAddress = emailAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
 /// A local reply draft. Provider delivery is deliberately handled by a future account integration.
 public struct MailReplyDraft: Equatable {
     public let account: MailAccount
@@ -234,7 +245,7 @@ public struct MailReplyDraft: Equatable {
     public let subject: String
     public var body: String
 
-    public init(conversation: MailConversation, mode: MailReplyMode, body: String = "") {
+    public init(conversation: MailConversation, mode: MailReplyMode, identity: MailAccountIdentity? = nil, body: String = "") {
         let latest = conversation.latestMessage
         self.account = conversation.account
         self.threadID = conversation.threadID
@@ -244,10 +255,14 @@ public struct MailReplyDraft: Equatable {
         let candidates = mode == .reply
             ? [sender]
             : [sender] + latest.toRecipients + latest.ccRecipients
+        let ownEmail = identity?.account == conversation.account ? identity?.emailAddress.lowercased() : nil
         var seen = Set<String>()
         self.recipients = candidates.filter { address in
-            let key = address.email?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                ?? address.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let normalizedEmail = address.email?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if mode == .replyAll, let ownEmail, !ownEmail.isEmpty, normalizedEmail == ownEmail {
+                return false
+            }
+            let key = normalizedEmail ?? address.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             guard !key.isEmpty else { return false }
             return seen.insert(key).inserted
         }
