@@ -293,7 +293,44 @@ public enum GmailMessageMapper {
     }
 
     private static func parseAddresses(_ value: String) -> [MailAddress] {
-        value.split(separator: ",").map { parseAddress(String($0)) }
+        var components: [String] = []
+        var current = ""
+        var isInsideQuotes = false
+        var isEscaped = false
+        var angleBracketDepth = 0
+
+        for character in value {
+            if isEscaped {
+                current.append(character)
+                isEscaped = false
+                continue
+            }
+            if character == "\\\\" && isInsideQuotes {
+                current.append(character)
+                isEscaped = true
+                continue
+            }
+            if character == "\\\"" {
+                isInsideQuotes.toggle()
+                current.append(character)
+                continue
+            }
+            if !isInsideQuotes {
+                if character == "<" { angleBracketDepth += 1 }
+                if character == ">" { angleBracketDepth = max(0, angleBracketDepth - 1) }
+                if character == "," && angleBracketDepth == 0 {
+                    let component = current.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !component.isEmpty { components.append(component) }
+                    current = ""
+                    continue
+                }
+            }
+            current.append(character)
+        }
+
+        let finalComponent = current.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !finalComponent.isEmpty { components.append(finalComponent) }
+        return components.map(parseAddress)
     }
 
     private static func parseAddress(_ value: String) -> MailAddress {
