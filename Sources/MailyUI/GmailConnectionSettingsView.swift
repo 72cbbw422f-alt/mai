@@ -5,15 +5,21 @@ import SwiftUI
 public struct GmailConnectionSettingsView: View {
     @AppStorage("maily.gmail.oauth.clientID") private var clientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var redirectURI = ""
+    @AppStorage("maily.gmail.connectedEmail") private var savedConnectedEmail = ""
     @State private var isConnecting = false
     @State private var connectedEmail: String?
     @State private var statusMessage = "Not connected"
     @State private var isConnected = false
 
     private let onConnected: (String) -> Void
+    private let onDisconnected: () -> Void
 
-    public init(onConnected: @escaping (String) -> Void = { _ in }) {
+    public init(
+        onConnected: @escaping (String) -> Void = { _ in },
+        onDisconnected: @escaping () -> Void = {}
+    ) {
         self.onConnected = onConnected
+        self.onDisconnected = onDisconnected
     }
 
     public var body: some View {
@@ -87,6 +93,7 @@ public struct GmailConnectionSettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 5)
+        .task { restoreConnectionState() }
     }
 
     private var parsedRedirectURI: URL? {
@@ -96,6 +103,17 @@ public struct GmailConnectionSettingsView: View {
     private var canConnect: Bool {
         !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         parsedRedirectURI?.scheme != nil
+    }
+
+    private func restoreConnectionState() {
+        guard GmailCredentialManager().hasRefreshToken(), !savedConnectedEmail.isEmpty else {
+            isConnected = false
+            connectedEmail = nil
+            return
+        }
+        connectedEmail = savedConnectedEmail
+        isConnected = true
+        statusMessage = "Connected"
     }
 
     @MainActor
@@ -110,6 +128,7 @@ public struct GmailConnectionSettingsView: View {
             let configuration = GmailOAuthConfiguration(clientID: clientID, redirectURI: redirect)
             let authorization = try await coordinator.connect(configuration: configuration)
             connectedEmail = authorization.emailAddress
+            savedConnectedEmail = authorization.emailAddress
             statusMessage = "Connected"
             isConnected = true
             onConnected(authorization.emailAddress)
@@ -124,8 +143,10 @@ public struct GmailConnectionSettingsView: View {
         do {
             try GmailOAuthCoordinator().disconnect()
             connectedEmail = nil
+            savedConnectedEmail = ""
             isConnected = false
             statusMessage = "Disconnected"
+            onDisconnected()
         } catch {
             statusMessage = error.localizedDescription
         }
