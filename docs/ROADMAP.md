@@ -4,19 +4,25 @@
 - [x] Confirm product name: Maily
 - [x] Confirm Swiss Editorial design direction
 - [x] Define light-first brand palette and typography rules
+- [x] Approve blue folded-envelope app symbol
 - [x] Define inbox and account identity principles
 - [x] Define swipe actions: Archive / Delete / Read-Unread / Snooze
-- [x] Create initial app mark and wordmark source assets
-- [ ] Establish native iOS project structure and build configuration
+- [x] Add SwiftUI package and native iOS app entry point
+- [x] Add XcodeGen project definition
+- [x] Add initial package tests and iOS Simulator CI workflow
 
 ## Phase 1 — Core mail client
+- [x] Unified and per-account inbox preview
+- [x] Message row with sender, subject, preview and status indicators
+- [x] Local preview swipe actions and undo affordance
+- [x] Message detail view foundation
 - [ ] Account onboarding and secure credential storage
 - [ ] iCloud and Gmail account support
-- [ ] Unified inbox and per-account inboxes
-- [ ] Message list, detail and threaded conversations
+- [ ] Live unified inbox and per-account inboxes
+- [ ] Threaded conversations and full MIME message rendering
 - [ ] Compose, reply, reply-all and forward
 - [ ] Search, folders and provider synchronization
-- [ ] Swipe actions with undo and per-account customization
+- [ ] Provider-backed swipe actions with undo and per-account customization
 
 ## Phase 2 — Identity and workflow
 - [ ] Verified sender/company logos with safe fallback
@@ -40,3 +46,4 @@
 - Use secure storage for tokens and credentials.
 - Do not claim unsubscribe, send, delete or sync success until the provider confirms it.
 - Treat swipe delete as move-to-trash, with undo; permanent deletion is a separate explicit action.
+- Preview interactions must be labeled honestly and must not imply a real mailbox is connected.
