@@ -53,6 +53,24 @@ public struct MailAddress: Equatable, Identifiable {
         self.name = name
         self.email = email
     }
+
+    /// Lightweight syntax validation for addresses entered into the local reply composer.
+    /// Provider validation remains authoritative once mailbox integration exists.
+    public static func isValidEmailAddress(_ value: String) -> Bool {
+        let email = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !email.isEmpty, !email.contains(where: \\.isWhitespace) else { return false }
+        let parts = email.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return false }
+        let local = parts[0]
+        let domain = parts[1]
+        guard !local.isEmpty, !domain.isEmpty,
+              !local.hasPrefix("."), !local.hasSuffix("."),
+              !local.contains(".."),
+              domain.contains("."),
+              !domain.hasPrefix("."), !domain.hasSuffix("."),
+              !domain.contains("..") else { return false }
+        return true
+    }
 }
 
 public struct MailMessage: Identifiable, Equatable {
