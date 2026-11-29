@@ -112,7 +112,7 @@ final class GmailMessageMapperTests: XCTestCase {
         )
     }
 
-    func testProviderDeclaresReadOnlyCapabilitiesUntilSendingExists() {
+    func testProviderDeclaresGmailSendingCapability() {
         let provider = GmailProvider(
             configuration: GmailOAuthConfiguration(
                 clientID: "test-client",
@@ -123,6 +123,6 @@ final class GmailMessageMapperTests: XCTestCase {
         XCTAssertEqual(provider.account, .gmail)
         XCTAssertTrue(provider.capabilities.supportsAuthorization)
         XCTAssertTrue(provider.capabilities.supportsFetching)
-        XCTAssertFalse(provider.capabilities.supportsSending)
+        XCTAssertTrue(provider.capabilities.supportsSending)
     }
 }
