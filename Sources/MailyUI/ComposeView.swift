@@ -20,13 +20,6 @@ public struct ComposeView: View {
         self.onClose = onClose
     }
 
-    private var hasRecipient: Bool {
-        recipient.split(separator: ",").contains { value in
-            let candidate = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            return candidate.contains("@") && candidate.contains(".")
-        }
-    }
-
     public var body: some View {
         VStack(spacing: 0) {
             header
@@ -148,7 +141,7 @@ public struct ComposeView: View {
     private var bottomBar: some View {
         HStack(spacing: 12) {
             Button(action: onClose) {
-                Label("Save preview", systemImage: "square.and.arrow.down")
+                Label("Close draft", systemImage: "xmark")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(MailyPalette.ink)
                     .frame(maxWidth: .infinity)
