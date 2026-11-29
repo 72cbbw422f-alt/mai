@@ -32,6 +32,12 @@ public struct GmailCredentialManager {
         try store.save(String(expiry.timeIntervalSince1970), for: account, kind: .accessTokenExpiresAt)
     }
 
+    public func hasRefreshToken(for account: MailAccount = .gmail) -> Bool {
+        guard account == .gmail,
+              let token = try? store.read(for: account, kind: .refreshToken) else { return false }
+        return !(token ?? "").isEmpty
+    }
+
     /// Returns a still-valid token, or refreshes it before returning.
     public func validAccessToken(
         configuration: GmailOAuthConfiguration,
