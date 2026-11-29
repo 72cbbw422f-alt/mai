@@ -8,11 +8,11 @@ public enum GmailMIMEBuilder {
               (message.to + message.cc).allSatisfy({ address in
                   guard let email = address.email,
                         MailAddress.isValidEmailAddress(email),
-                        !email.contains(where: \\.isNewline),
-                        !address.name.contains(where: \\.isNewline) else { return false }
+                        !email.contains(where: \.isNewline),
+                        !address.name.contains(where: \.isNewline) else { return false }
                   return true
               }),
-              !message.subject.contains(where: \\.isNewline) else {
+              !message.subject.contains(where: \.isNewline) else {
             throw MailProviderError.invalidMessage
         }
 
@@ -24,13 +24,13 @@ public enum GmailMIMEBuilder {
         let wrappedBody = encodedBody.chunked(into: 76).joined(separator: "\r\n")
 
         var headers = [
-            "To: \\(toHeader)",
-            "Subject: \\(subjectHeader)",
+            "To: \(toHeader)",
+            "Subject: \(subjectHeader)",
             "MIME-Version: 1.0",
             "Content-Type: text/plain; charset=UTF-8",
             "Content-Transfer-Encoding: base64"
         ]
-        if let ccHeader { headers.insert("Cc: \\(ccHeader)", at: 1) }
+        if let ccHeader { headers.insert("Cc: \(ccHeader)", at: 1) }
         let mime = headers.joined(separator: "\r\n") + "\r\n\r\n" + wrappedBody
         return Data(mime.utf8)
             .base64EncodedString()
@@ -42,14 +42,14 @@ public enum GmailMIMEBuilder {
     private static func formatAddress(_ address: MailAddress) -> String {
         guard let email = address.email else { return "" }
         guard !address.name.isEmpty else { return email }
-        return "\\(encodedHeader(address.name)) <\\(email)>"
+        return "\(encodedHeader(address.name)) <\(email)>"
     }
 
     private static func encodedHeader(_ value: String) -> String {
         guard value.unicodeScalars.contains(where: { $0.value > 127 }) else {
             return value
         }
-        return "=?UTF-8?B?\\(Data(value.utf8).base64EncodedString())?="
+        return "=?UTF-8?B?\(Data(value.utf8).base64EncodedString())?="
     }
 }
 
