@@ -13,7 +13,7 @@ public struct GmailProvider: MailProvider {
     public let capabilities = MailProviderCapabilities(
         supportsAuthorization: true,
         supportsFetching: true,
-        supportsSending: false,
+        supportsSending: true,
         supportsServerSideSearch: false,
         supportsUnsubscribe: false
     )
@@ -168,6 +168,10 @@ public struct GmailProvider: MailProvider {
     }
 
     public func send(_ message: MailOutgoingMessage) async throws {
-        throw MailProviderError.unsupportedOperation
+        guard message.account == .gmail, message.hasRecipients else {
+            throw MailProviderError.invalidMessage
+        }
+        let raw = try GmailMIMEBuilder.rawMessage(from: message)
+        try await client.sendMessage(raw: raw)
     }
 }
