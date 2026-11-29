@@ -4,12 +4,14 @@ import SwiftUI
 public struct ConversationDetailView: View {
     public let conversation: MailConversation
     public let onClose: () -> Void
+    public let identity: MailAccountIdentity?
     @State private var expandedMessageIDs: Set<UUID>
     @State private var replyDraft: MailReplyDraft?
     @State private var isReplyPresented = false
 
-    public init(conversation: MailConversation, onClose: @escaping () -> Void) {
+    public init(conversation: MailConversation, identity: MailAccountIdentity? = nil, onClose: @escaping () -> Void) {
         self.conversation = conversation
+        self.identity = identity
         self.onClose = onClose
         _expandedMessageIDs = State(initialValue: Set(conversation.messages.first.map { [$0.id] } ?? []))
     }
@@ -138,7 +140,7 @@ public struct ConversationDetailView: View {
     private var bottomReplyActions: some View {
         HStack(spacing: 10) {
             Button {
-                replyDraft = MailReplyDraft(conversation: conversation, mode: .reply)
+                replyDraft = MailReplyDraft(conversation: conversation, mode: .reply, identity: identity)
                 isReplyPresented = true
             } label: {
                 Label("Reply", systemImage: "arrowshape.turn.up.left")
@@ -149,7 +151,7 @@ public struct ConversationDetailView: View {
                     .background(MailyPalette.cobalt, in: Capsule())
             }
             Button {
-                replyDraft = MailReplyDraft(conversation: conversation, mode: .replyAll)
+                replyDraft = MailReplyDraft(conversation: conversation, mode: .replyAll, identity: identity)
                 isReplyPresented = true
             } label: {
                 Label("Reply all", systemImage: "arrowshape.turn.up.left.2")
