@@ -1,8 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <title>Maily app icon</title>
+  <title>Maily folded-envelope app icon</title>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E9E6DF"/>
+    </linearGradient>
+    <linearGradient id="cobalt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3865F0"/>
+      <stop offset="1" stop-color="#173BBE"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="20"/>
+      <feOffset dy="18"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
   <rect width="1024" height="1024" fill="#F4F0E7"/>
-  <path d="M170 770V605c0-151 77-245 190-245 80 0 132 48 158 126 27-78 82-126 163-126 111 0 173 88 173 245v165H700V609c0-74-22-111-70-111-49 0-77 43-77 119v153H471V617c0-76-26-119-75-119-48 0-72 39-72 111v161H170Z" fill="#2448D8"/>
-  <path d="M360 373c42-10 83 9 111 52l47 73-47 64-111-189Z" fill="#172B58" opacity=".96"/>
-  <path d="M638 373c42-10 83 9 111 52l45 70-48 65-108-187Z" fill="#172B58" opacity=".96"/>
-  <rect x="786" y="214" width="82" height="82" fill="#D94B3D"/>
+  <rect x="176" y="278" width="672" height="484" rx="82" fill="url(#paper)" filter="url(#shadow)"/>
+  <path d="M190 394 512 632 834 394v284c0 37-30 67-67 67H257c-37 0-67-30-67-67V394Z" fill="#FBFAF7"/>
+  <path d="M190 394 472 600 512 630 552 600 834 394" fill="none" stroke="#D8D6D0" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M190 394c0-37 30-67 67-67h510c37 0 67 30 67 67L512 630 190 394Z" fill="url(#cobalt)"/>
+  <path d="M190 678v-8l240-190 82 60 82-60 240 190v8c0 37-30 67-67 67H257c-37 0-67-30-67-67Z" fill="#FFFFFF" opacity=".96"/>
+  <path d="M594 570 834 394v284c0 37-30 67-67 67H512l82-175Z" fill="#2448D8" opacity=".96"/>
+  <path d="M190 394 512 630 834 394" fill="none" stroke="#173BBE" stroke-width="7" stroke-linejoin="round" opacity=".42"/>
+  <rect x="782" y="204" width="84" height="84" rx="14" fill="#D94B3D"/>
 </svg>
