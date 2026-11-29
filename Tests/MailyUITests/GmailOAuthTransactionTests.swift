@@ -39,10 +39,9 @@ final class GmailOAuthTransactionTests: XCTestCase {
         ]
 
         XCTAssertThrowsError(
-            try transaction.authorizationizationCodeForTest(
+            try transaction.authorizationCode(
                 from: XCTUnwrap(components.url),
-                expectedRedirectURI: redirect,
-                transaction: transaction
+                expectedRedirectURI: redirect
             )
         )
     }
@@ -50,8 +49,6 @@ final class GmailOAuthTransactionTests: XCTestCase {
     func testCallbackRejectsRedirectMismatchAndAccessDenied() throws {
         let transaction = GmailOAuthTransaction()
         let redirect = URL(string: "app.maily.ios:/oauth2redirect")!
-        let wrongRedirect = URL(string: "app.maily.ios:/other")!
-
         XCTAssertThrowsError(
             try transaction.authorizationCode(
                 from: URL(string: "app.maily.ios:/other?state=\(transaction.state)&code=abc")!,
@@ -65,16 +62,6 @@ final class GmailOAuthTransactionTests: XCTestCase {
                 expectedRedirectURI: redirect
             )
         )
-        XCTAssertNotEqual(wrongRedirect, redirect)
     }
 }
 
-private extension GmailOAuthTransaction {
-    func authorizationizationCodeForTest(
-        from callbackURL: URL,
-        expectedRedirectURI: URL,
-        transaction: GmailOAuthTransaction
-    ) throws -> String {
-        try transaction.authorizationCode(from: callbackURL, expectedRedirectURI: expectedRedirectURI)
-    }
-}
