@@ -16,6 +16,8 @@
 - [x] Message row with sender, subject, preview and status indicators
 - [x] Local preview swipe actions and undo affordance
 - [x] Message detail view foundation
+- [x] Live local search across sender, subject, preview and category
+- [x] Dynamic locale-aware inbox date header
 - [ ] Account onboarding and secure credential storage
 - [ ] iCloud and Gmail account support
 - [ ] Live unified inbox and per-account inboxes
