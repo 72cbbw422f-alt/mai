@@ -16,6 +16,7 @@ public struct InboxView: View {
     @AppStorage("maily.accountIdentities.v1") private var accountIdentityJSON = ""
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
+    @AppStorage("maily.gmail.historyID") private var gmailHistoryID = ""
     @State private var isGmailSyncing = false
     @State private var gmailSyncMessage: String?
     @State private var accountIdentities: [MailAccount: String] = [:]
@@ -184,16 +185,58 @@ public struct InboxView: View {
         do {
             let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
             let provider = GmailProvider(configuration: configuration)
-            let fetched = try await provider.fetchMessages()
             let existingGmail = messages.filter { $0.account == .gmail }
-            let reconciledGmail = MailMessage.reconcilingProviderRefresh(
+
+            if !gmailHistoryID.isEmpty {
+                do {
+                    let delta = try await provider.fetchHistoryChanges(since: gmailHistoryID)
+                    var updated = existingGmail.filter { message in
+                        guard let id = message.providerMessageID else { return true }
+                        return !delta.removedMessageIDs.contains(id)
+                    }
+                    updated = MailMessage.reconcilingProviderRefresh(
+                        existing: updated,
+                        fetched: delta.changedMessages,
+                        account: .gmail
+                    )
+                    messages.removeAll { $0.account == .gmail }
+                    messages.append(contentsOf: updated)
+                    gmailHistoryID = delta.historyID
+                    gmailSyncMessage = "Gmail updated · \(delta.changedMessages.count) changed"
+                    return
+                } catch GmailAPIError.httpStatus(404) {
+                    // Gmail has expired this history window. Fall through to a full snapshot.
+                    gmailHistoryID = ""
+                }
+            }
+
+            // First sync or expired history: establish a watermark, take a full
+            // inbox snapshot, then replay changes that happened during that fetch.
+            let startingProfile = try await provider.authorize()
+            let profile = try await GmailAPIClient { try await GmailCredentialManager().validAccessToken(configuration: configuration) }.profile()
+            let fetched = try await provider.fetchMessages()
+            var reconciled = MailMessage.reconcilingProviderRefresh(
                 existing: existingGmail,
                 fetched: fetched,
                 account: .gmail
             )
+            if let startingHistoryID = profile.historyId {
+                let catchUp = try await provider.fetchHistoryChanges(since: startingHistoryID)
+                reconciled = reconciled.filter { message in
+                    guard let id = message.providerMessageID else { return true }
+                    return !catchUp.removedMessageIDs.contains(id)
+                }
+                reconciled = MailMessage.reconcilingProviderRefresh(
+                    existing: reconciled,
+                    fetched: catchUp.changedMessages,
+                    account: .gmail
+                )
+                gmailHistoryID = catchUp.historyID
+            }
             messages.removeAll { $0.account == .gmail }
-            messages.append(contentsOf: reconciledGmail)
-            gmailSyncMessage = "Gmail synced · \(reconciledGmail.count) messages"
+            messages.append(contentsOf: reconciled)
+            _ = startingProfile
+            gmailSyncMessage = "Gmail full sync · \(reconciled.count) messages"
         } catch {
             gmailSyncMessage = "Gmail sync failed: \(error.localizedDescription)"
         }
