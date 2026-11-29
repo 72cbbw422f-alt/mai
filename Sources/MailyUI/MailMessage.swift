@@ -43,6 +43,8 @@ public struct MailMessage: Identifiable, Equatable {
     /// Provider-supplied conversation/thread identifier. Nil means this message stands alone.
     public var threadID: String?
     public var sender: String
+    /// Verified sender address supplied by the mailbox provider, when available.
+    public var senderEmail: String?
     public var subject: String
     public var preview: String
     public var timeLabel: String
@@ -73,6 +75,7 @@ public struct MailMessage: Identifiable, Equatable {
         id: UUID = UUID(),
         threadID: String? = nil,
         sender: String,
+        senderEmail: String? = nil,
         subject: String,
         preview: String,
         timeLabel: String,
@@ -91,6 +94,7 @@ public struct MailMessage: Identifiable, Equatable {
         self.id = id
         self.threadID = threadID
         self.sender = sender
+        self.senderEmail = senderEmail
         self.subject = subject
         self.preview = preview
         self.timeLabel = timeLabel
@@ -198,6 +202,11 @@ public struct MailReplyDraft: Equatable {
     public let threadID: String
     public let mode: MailReplyMode
     public let recipient: String
+    public let recipientEmail: String?
+    public var recipientSummary: String {
+        guard let recipientEmail, !recipientEmail.isEmpty else { return recipient }
+        return "\\(recipient) <\\(recipientEmail)>"
+    }
     public let subject: String
     public var body: String
 
@@ -207,6 +216,7 @@ public struct MailReplyDraft: Equatable {
         self.threadID = conversation.threadID
         self.mode = mode
         self.recipient = latest.sender
+        self.recipientEmail = latest.senderEmail
         self.subject = latest.subject.lowercased().hasPrefix("re:")
             ? latest.subject
             : "Re: " + latest.subject
