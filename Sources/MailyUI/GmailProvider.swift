@@ -117,7 +117,7 @@ public struct GmailProvider: MailProvider {
         // messages array can also reference an ID marked deleted elsewhere.
         changedIDs.subtract(deletedIDs)
         let ids = Array(changedIDs).sorted()
-        var fetched = [MailMessage]()
+        var fetchedByID = [String: MailMessage]()
         for batchStart in stride(from: 0, to: ids.count, by: 8) {
             let batchEnd = min(batchStart + 8, ids.count)
             try await withThrowingTaskGroup(of: (String, MailMessage?).self) { group in
@@ -133,10 +133,13 @@ public struct GmailProvider: MailProvider {
                     }
                 }
                 for try await (id, message) in group {
-                    if let message { fetched.append(message) } else { deletedIDs.insert(id) }
+                    if let message { fetchedByID[id] = message } else { deletedIDs.insert(id) }
                 }
             }
         }
+        // Task-group completion order is nondeterministic; return changes in
+        // stable provider-ID order so inbox refreshes do not reshuffle rows.
+        let fetched = ids.compactMap { fetchedByID[$0] }
         return GmailHistoryDelta(changedMessages: fetched, removedMessageIDs: deletedIDs, historyID: latestHistoryID)
     }
 
