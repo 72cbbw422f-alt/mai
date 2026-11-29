@@ -41,6 +41,33 @@ public struct GmailProfile: Decodable, Equatable {
     public let emailAddress: String
     public let messagesTotal: Int?
     public let threadsTotal: Int?
+    public let historyId: String?
+}
+
+public struct GmailHistoryPage: Decodable, Equatable {
+    public struct MessageReference: Decodable, Equatable {
+        public let id: String
+        public let threadId: String?
+        public let labelIds: [String]?
+    }
+
+    public struct Record: Decodable, Equatable {
+        public struct Added: Decodable, Equatable {
+            public let message: MessageReference
+        }
+        public struct LabelsChanged: Decodable, Equatable {
+            public let message: MessageReference
+        }
+        public let messages: [MessageReference]?
+        public let messagesAdded: [Added]?
+        public let labelsAdded: [LabelsChanged]?
+        public let labelsRemoved: [LabelsChanged]?
+        public let messagesDeleted: [Added]?
+    }
+
+    public let history: [Record]?
+    public let historyId: String?
+    public let nextPageToken: String?
 }
 
 /// Thin Gmail REST client. Authentication is injected as a token closure so secrets
@@ -73,7 +100,7 @@ public struct GmailAPIClient {
         return try await get(path: "messages", query: query)
     }
 
-    public func message(id: String) async throws -> GmailAPIMessage {
+    public func history(startHistoryID: String, pageToken: String? = nil) async throws -> GmailHistoryPage {\n        var query = [\n            URLQueryItem(name: "startHistoryId", value: startHistoryID),\n            URLQueryItem(name: "historyTypes", value: "messageAdded"),\n            URLQueryItem(name: "historyTypes", value: "labelAdded"),\n            URLQueryItem(name: "historyTypes", value: "labelRemoved"),\n            URLQueryItem(name: "historyTypes", value: "messageDeleted"),\n            URLQueryItem(name: "maxResults", value: "100")\n        ]\n        if let pageToken, !pageToken.isEmpty { query.append(URLQueryItem(name: "pageToken", value: pageToken)) }\n        return try await get(path: "history", query: query)\n    }\n\n    public func message(id: String) async throws -> GmailAPIMessage {
         guard !id.isEmpty else { throw MailProviderError.invalidMessage }
         return try await get(path: "messages/\(id)", query: [
             URLQueryItem(name: "format", value: "full")
