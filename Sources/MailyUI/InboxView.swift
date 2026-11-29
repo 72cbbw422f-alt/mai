@@ -25,7 +25,7 @@ public struct InboxView: View {
     }
 
     private var conversationMessageIDs: Set<UUID> {
-        Set(visibleConversations.flatMap { $0.messages.map(\\.id) })
+        Set(visibleConversations.flatMap { $0.messages.map(\.id) })
     }
 
     private var visibleMessages: [MailMessage] {
@@ -180,8 +180,6 @@ public struct InboxView: View {
             TextField("Search sender, subject or message", text: $searchQuery)
                 .font(.system(size: 14))
                 .foregroundStyle(MailyPalette.ink)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
             if !searchQuery.isEmpty {
                 Button {
                     searchQuery = ""
