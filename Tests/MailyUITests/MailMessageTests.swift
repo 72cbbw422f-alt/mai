@@ -113,6 +113,30 @@ final class MailMessageTests: XCTestCase {
         XCTAssertEqual(conversations[1].messageCount, 1)
     }
 
+    func testConversationSortsDatedMessagesNewestFirst() {
+        let oldDate = Date(timeIntervalSince1970: 1_000)
+        let newDate = Date(timeIntervalSince1970: 3_000)
+        let middleDate = Date(timeIntervalSince1970: 2_000)
+        let older = MailMessage(threadID: "dated", sender: "Alex", subject: "Old", preview: "Old", timeLabel: "09:00", sentAt: oldDate, account: .gmail, initials: "A", category: "Personal")
+        let newest = MailMessage(threadID: "dated", sender: "Alex", subject: "New", preview: "New", timeLabel: "11:00", sentAt: newDate, account: .gmail, initials: "A", category: "Personal")
+        let middle = MailMessage(threadID: "dated", sender: "Alex", subject: "Middle", preview: "Middle", timeLabel: "10:00", sentAt: middleDate, account: .gmail, initials: "A", category: "Personal")
+
+        let conversation = MailConversation(messages: [older, newest, middle])!
+
+        XCTAssertEqual(conversation.messages.map(\\.id), [newest.id, middle.id, older.id])
+        XCTAssertEqual(conversation.latestMessage.id, newest.id)
+    }
+
+    func testUndatedMessagesKeepTheirRelativeOrderAfterDatedMessages() {
+        let dated = MailMessage(threadID: "mixed", sender: "Alex", subject: "Dated", preview: "Dated", timeLabel: "10:00", sentAt: Date(timeIntervalSince1970: 2_000), account: .gmail, initials: "A", category: "Personal")
+        let undatedFirst = MailMessage(threadID: "mixed", sender: "Alex", subject: "Undated 1", preview: "One", timeLabel: "Yesterday", account: .gmail, initials: "A", category: "Personal")
+        let undatedSecond = MailMessage(threadID: "mixed", sender: "Alex", subject: "Undated 2", preview: "Two", timeLabel: "Monday", account: .gmail, initials: "A", category: "Personal")
+
+        let conversation = MailConversation(messages: [undatedFirst, dated, undatedSecond])!
+
+        XCTAssertEqual(conversation.messages.map(\\.id), [dated.id, undatedFirst.id, undatedSecond.id])
+    }
+
     func testConversationRejectsMixedThreadsAndEmptyThreadIDs() {
         let first = MailMessage(threadID: "thread-1", sender: "Alex", subject: "Plan", preview: "One", timeLabel: "10:00", account: .gmail, initials: "A", category: "Personal")
         let second = MailMessage(threadID: "thread-2", sender: "Alex", subject: "Other", preview: "Two", timeLabel: "10:05", account: .gmail, initials: "A", category: "Personal")
