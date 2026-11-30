@@ -6,6 +6,7 @@ public protocol ICloudIMAPLineTransport: Sendable {
     func connect(host: String, port: Int) async throws
     func send(_ data: String) async throws
     func readLine() async throws -> String
+    func readBytes(count: Int) async throws -> Data
     func close() async
 }
 
