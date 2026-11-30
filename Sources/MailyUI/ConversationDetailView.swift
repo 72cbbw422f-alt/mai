@@ -129,7 +129,7 @@ public struct ConversationDetailView: View {
         .background(MailyPalette.paper)
         .sheet(isPresented: $isReplyPresented) {
             if let replyDraft {
-                ConversationReplyComposer(draft: replyDraft, onClose: { isReplyPresented = false })
+                ConversationReplyComposer(draft: replyDraft, identity: identity, onClose: { isReplyPresented = false })
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
