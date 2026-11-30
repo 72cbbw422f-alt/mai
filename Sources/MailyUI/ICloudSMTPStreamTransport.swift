@@ -114,12 +114,9 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
     /// Bounds blocking socket reads and writes so a silent SMTP peer cannot
     /// hold the transport queue indefinitely.
     private static func configureSocketTimeouts(input: InputStream) throws {
-        guard let socketHandleKey = kCFStreamPropertySocketNativeHandle else {
-            throw ICloudSMTPError.connectionFailed
-        }
         let property = CFReadStreamCopyProperty(
             input as CFReadStream,
-            socketHandleKey
+            CFStreamPropertyKey.socketNativeHandle
         )
         guard let socketData = property as? Data,
               socketData.count == MemoryLayout<CInt>.size else {
