@@ -1,5 +1,15 @@
 import Foundation
 
+public struct ICloudInboxDelta {
+    public let changedMessages: [MailMessage]
+    public let removedMessageIDs: Set<String>
+
+    public init(changedMessages: [MailMessage], removedMessageIDs: Set<String>) {
+        self.changedMessages = changedMessages
+        self.removedMessageIDs = removedMessageIDs
+    }
+}
+
 /// Read-only iCloud Mail adapter. Credentials are read from Keychain and never
 /// copied into the provider-neutral message model.
 public struct ICloudProvider: MailProvider {
@@ -29,6 +39,12 @@ public struct ICloudProvider: MailProvider {
     }
 
     public func fetchMessages() async throws -> [MailMessage] {
+        try await fetchChanges(existingProviderIDs: []).changedMessages
+    }
+
+    /// Compares the server UID set with the locally known UIDs. Only unknown
+    /// messages are downloaded; UIDs no longer in INBOX are reported as removals.
+    public func fetchChanges(existingProviderIDs: Set<String>) async throws -> ICloudInboxDelta {
         guard let password = try credentialStore.read(for: .iCloud, kind: .appPassword),
               !password.isEmpty else {
             throw MailProviderError.authorizationRequired
@@ -39,7 +55,9 @@ public struct ICloudProvider: MailProvider {
         defer { Task { await client.disconnect() } }
 
         let uids = try await client.fetchInboxUIDs()
-        let recentUIDs = Array(uids.suffix(100).reversed())
+        let serverUIDs = Set(uids)
+        let removedIDs = existingProviderIDs.subtracting(serverUIDs)
+        let recentUIDs = Array(uids.filter { !existingProviderIDs.contains($0) }.suffix(100).reversed())
         var messages: [MailMessage] = []
         messages.reserveCapacity(recentUIDs.count)
 
@@ -78,7 +96,7 @@ public struct ICloudProvider: MailProvider {
             ))
         }
 
-        return messages
+        return ICloudInboxDelta(changedMessages: messages, removedMessageIDs: removedIDs)
     }
 
     public func send(_ message: MailOutgoingMessage) async throws {
