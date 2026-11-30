@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Reply composer with Gmail delivery. iCloud replies remain unavailable until its provider is implemented.
+/// Reply composer with provider-backed Gmail and iCloud delivery.
 public struct ConversationReplyComposer: View {
     public let draft: MailReplyDraft
     public let onClose: () -> Void
@@ -12,12 +12,15 @@ public struct ConversationReplyComposer: View {
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
     @AppStorage("maily.gmail.connectedEmail") private var gmailConnectedEmail = ""
     @State private var isGmailConnected = false
+    @State private var isICloudConnected = false
+    private let iCloudEmailAddress: String?
     @State private var isSending = false
     @State private var statusMessage: String?
     @FocusState private var isBodyFocused: Bool
 
-    public init(draft: MailReplyDraft, onClose: @escaping () -> Void) {
+    public init(draft: MailReplyDraft, identity: MailAccountIdentity? = nil, onClose: @escaping () -> Void) {
         self.draft = draft
+        self.iCloudEmailAddress = identity?.account == .iCloud ? identity?.emailAddress : nil
         self.onClose = onClose
         _replyText = State(initialValue: draft.body)
         _recipients = State(initialValue: draft.recipients)
@@ -121,7 +124,7 @@ public struct ConversationReplyComposer: View {
                         Text(statusMessage ?? accountStatusText)
                     }
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(statusMessage == nil ? MailyPalette.slate : MailyPalette.cobalt)
+                    .foregroundStyle(statusMessage == nil ? MailyPalette.slate : MailyPalette.vermilion)
                     .padding(.vertical, 16)
                 }
                 .padding(.horizontal, 22)
@@ -163,8 +166,7 @@ public struct ConversationReplyComposer: View {
     }
 
     private var canSend: Bool {
-        draft.account == .gmail &&
-        isGmailConnected &&
+        (draft.account == .gmail ? isGmailConnected : isICloudConnected) &&
         !isSending &&
         !recipients.isEmpty &&
         recipients.allSatisfy { $0.email.map(MailAddress.isValidEmailAddress) == true } &&
@@ -174,7 +176,8 @@ public struct ConversationReplyComposer: View {
 
     private var accountStatusText: String {
         if draft.account == .iCloud {
-            return "iCloud replies are not available yet."
+            if iCloudEmailAddress?.isEmpty != false { return "Add your iCloud address in More → Accounts." }
+            return isICloudConnected ? "Replying from \\(iCloudEmailAddress ?? "iCloud")" : "Save an iCloud app-specific password in More → Accounts."
         }
         if !isGmailConnected {
             return "Connect Gmail in More → Accounts before sending."
@@ -184,28 +187,38 @@ public struct ConversationReplyComposer: View {
 
     private func restoreGmailState() {
         isGmailConnected = GmailCredentialManager().hasCredentials() && !gmailConnectedEmail.isEmpty
+        let hasAddress = iCloudEmailAddress.flatMap { try? ICloudMailConfiguration(emailAddress: $0) } != nil
+        let hasPassword = (try? KeychainMailCredentialStore().read(for: .iCloud, kind: .appPassword))?.isEmpty == false
+        isICloudConnected = hasAddress && hasPassword
     }
 
     @MainActor
     private func send() async {
-        guard canSend,
-              let redirect = URL(string: gmailRedirectURI),
-              redirect.scheme != nil else { return }
+        guard canSend else { return }
         isSending = true
         statusMessage = nil
         defer { isSending = false }
 
         do {
-            let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
             let outgoing = MailOutgoingMessage(
-                account: .gmail,
+                account: draft.account,
                 to: recipients,
                 subject: draft.subject,
                 body: replyText,
                 inReplyToThreadID: draft.threadID,
                 inReplyToMessageID: draft.inReplyToMessageID
             )
-            try await GmailProvider(configuration: configuration).send(outgoing)
+            switch draft.account {
+            case .gmail:
+                guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil else { throw MailProviderError.invalidAccount }
+                let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+                try await GmailProvider(configuration: configuration).send(outgoing)
+            case .iCloud:
+                guard let address = iCloudEmailAddress,
+                      let configuration = try? ICloudMailConfiguration(emailAddress: address) else { throw MailProviderError.invalidAccount }
+                let provider = ICloudProvider(configuration: configuration, makeSMTPTransport: { ICloudSMTPStreamTransport() })
+                try await provider.send(outgoing)
+            }
             onClose()
         } catch {
             statusMessage = "Could not send: \(error.localizedDescription)"
