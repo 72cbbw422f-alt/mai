@@ -40,7 +40,7 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
     public func startTLS() async throws {
         try await perform {
             guard let input = self.input, let output = self.output, !self.tlsEnabled else {
-                throw ICloudSMTPError.transportSecurityFailure
+                throw ICloudSMTPError.tlsNegotiationFailed
             }
             let settings: [String: Any] = [
                 kCFStreamSSLPeerName as String: "smtp.mail.me.com",
@@ -51,7 +51,7 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
             let cfSettings = settings as CFDictionary
             guard CFReadStreamSetProperty(input as CFReadStream, kCFStreamPropertySSLSettings, cfSettings),
                   CFWriteStreamSetProperty(output as CFWriteStream, kCFStreamPropertySSLSettings, cfSettings) else {
-                throw ICloudSMTPError.transportSecurityFailure
+                throw ICloudSMTPError.tlsNegotiationFailed
             }
             self.tlsEnabled = true
         }
