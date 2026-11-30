@@ -53,11 +53,11 @@ final class ICloudIMAPClientTests: XCTestCase {
             "M001 OK capability complete",
             "M002 OK login complete",
             "M003 OK inbox selected",
-            "* 4 FETCH (UID 4 BODY[HEADER] {24}",
+            "* 4 FETCH (UID 4 BODY[HEADER] {18}",
             "BODY[TEXT] {\(payload.count)}",
             ")",
             "M006 OK fetch complete"
-        ], literals: [Data("Subject: Hello\\r\\n\\r\\n".utf8), payload])
+        ], literals: [Data("Subject: Hello\r\n\r\n".utf8), payload])
         let client = ICloudIMAPClient(transport: transport)
         let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
         try await client.authenticate(configuration: configuration, appPassword: "app-password")
