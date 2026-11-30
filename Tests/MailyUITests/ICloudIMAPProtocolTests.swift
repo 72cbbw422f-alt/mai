@@ -6,6 +6,7 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertEqual(try ICloudIMAPProtocol.encode(.capability, tag: "A001"), "A001 CAPABILITY\r\n")
         XCTAssertEqual(try ICloudIMAPProtocol.encode(.selectInbox, tag: "A002"), "A002 SELECT INBOX\r\n")
         XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidSearchAll, tag: "A003"), "A003 UID SEARCH ALL\r\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidFetchFlagsAll, tag: "A008"), "A008 UID FETCH 1:* (UID FLAGS)\r\n")
         XCTAssertEqual(try ICloudIMAPProtocol.encode(.logout, tag: "A004"), "A004 LOGOUT\r\n")
     }
 
@@ -30,6 +31,12 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertEqual(ICloudIMAPProtocol.searchResults(in: "* SEARCH"), [])
         XCTAssertNil(ICloudIMAPProtocol.searchResults(in: "* SEARCH 2 nope"))
         XCTAssertNil(ICloudIMAPProtocol.searchResults(in: "A005 OK search complete"))
+    }
+
+    func testParsesServerReadAndFlagState() {
+        XCTAssertEqual(ICloudIMAPProtocol.flagResult(in: #"* 23 FETCH (UID 42 FLAGS (\\Seen \\Flagged \\Answered))"#), ICloudMessageFlags(uid: "42", isUnread: false, isFlagged: true))
+        XCTAssertEqual(ICloudIMAPProtocol.flagResult(in: #"* 24 FETCH (UID 43 FLAGS ())"#), ICloudMessageFlags(uid: "43", isUnread: true, isFlagged: false))
+        XCTAssertNil(ICloudIMAPProtocol.flagResult(in: "* 24 EXISTS"))
     }
 
     func testParsesBoundedIMAPLiteralByteCounts() {
