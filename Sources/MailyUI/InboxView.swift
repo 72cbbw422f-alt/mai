@@ -19,6 +19,8 @@ public struct InboxView: View {
     @AppStorage("maily.gmail.historyID") private var gmailHistoryID = ""
     @State private var isGmailSyncing = false
     @State private var gmailSyncMessage: String?
+    @State private var isICloudSyncing = false
+    @State private var iCloudSyncMessage: String?
     @State private var accountIdentities: [MailAccount: String] = [:]
     @AppStorage("maily.swipeConfigurations.v1") private var swipeConfigurationJSON = ""
     @State private var swipeConfigurations: [MailAccount: MailSwipeConfiguration] = [
@@ -51,10 +53,10 @@ public struct InboxView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             accountPicker
-            if isGmailSyncing || gmailSyncMessage != nil {
+            if isGmailSyncing || gmailSyncMessage != nil || isICloudSyncing || iCloudSyncMessage != nil {
                 HStack(spacing: 8) {
-                    if isGmailSyncing { ProgressView().controlSize(.small) }
-                    Text(gmailSyncMessage ?? "Syncing Gmail…")
+                    if isGmailSyncing || isICloudSyncing { ProgressView().controlSize(.small) }
+                    Text(iCloudSyncMessage ?? gmailSyncMessage ?? "Syncing mail…")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(MailyPalette.slate)
                     Spacer()
@@ -152,7 +154,10 @@ public struct InboxView: View {
         .onAppear {
             loadSwipeConfigurations()
             loadAccountIdentities()
-            Task { await restoreGmailInboxIfConnected() }
+            Task {
+                await restoreGmailInboxIfConnected()
+                await restoreICloudInboxIfConnected()
+            }
         }
         .onChange(of: swipeConfigurations) { _, newValue in
             saveSwipeConfigurations(newValue)
@@ -171,6 +176,38 @@ public struct InboxView: View {
               let redirect = URL(string: gmailRedirectURI),
               redirect.scheme != nil else { return }
         await refreshGmailInbox()
+    }
+
+    @MainActor
+    private func restoreICloudInboxIfConnected() async {
+        guard let address = accountIdentities[.iCloud],
+              (try? KeychainMailCredentialStore().read(for: .iCloud, kind: .appPassword)) != nil else { return }
+        await refreshICloudInbox(address: address)
+    }
+
+    @MainActor
+    private func refreshICloudInbox(address: String) async {
+        guard let configuration = try? ICloudMailConfiguration(emailAddress: address) else {
+            iCloudSyncMessage = "Enter a valid iCloud Mail address in account settings"
+            return
+        }
+        isICloudSyncing = true
+        defer { isICloudSyncing = false }
+
+        do {
+            let provider = ICloudProvider(configuration: configuration)
+            let fetched = try await provider.fetchMessages()
+            let reconciled = MailMessage.reconcilingProviderRefresh(
+                existing: messages.filter { $0.account == .iCloud },
+                fetched: fetched,
+                account: .iCloud
+            )
+            messages.removeAll { $0.account == .iCloud }
+            messages.append(contentsOf: reconciled)
+            iCloudSyncMessage = "iCloud inbox · \(reconciled.count) messages"
+        } catch {
+            iCloudSyncMessage = "iCloud sync failed: \(error.localizedDescription)"
+        }
     }
 
     @MainActor
