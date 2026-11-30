@@ -45,6 +45,17 @@ final class ICloudIMAPClientTests: XCTestCase {
         XCTAssertTrue(snapshot.sent.contains("M005 UID SEARCH ALL\r\n"))
     }
 
+    func testFetchesInboxFlags() async throws {
+        let transport = FakeIMAPTransport(lines: ["* OK iCloud Mail ready", "* CAPABILITY IMAP4rev1", "M001 OK capability complete", "M002 OK login complete", "M003 OK inbox selected", #"* 12 FETCH (UID 4 FLAGS (\\Seen))"#, #"* 13 FETCH (UID 8 FLAGS (\\Flagged))"#, "M007 OK flags complete"])
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        try await client.authenticate(configuration: configuration, appPassword: "app-password")
+        let flags = try await client.fetchInboxFlags()
+        XCTAssertEqual(flags, [ICloudMessageFlags(uid: "4", isUnread: false, isFlagged: false), ICloudMessageFlags(uid: "8", isUnread: true, isFlagged: true)])
+        let snapshot = await transport.snapshot()
+        XCTAssertTrue(snapshot.sent.contains("M007 UID FETCH 1:* (UID FLAGS)\r\n"))
+    }
+
     func testFetchesMessageHeadersAndBodyAsExactLiteralBytes() async throws {
         let payload = Data("Hello\r\nworld – åäö".utf8)
         let transport = FakeIMAPTransport(lines: [
