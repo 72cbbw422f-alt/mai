@@ -11,6 +11,7 @@ public struct InboxView: View {
     @State private var isSearchPresented = false
     @State private var searchQuery = ""
     @State private var isComposePresented = false
+    @State private var isDraftsPresented = false
     @State private var isSwipeSettingsPresented = false
     @State private var isAccountSettingsPresented = false
     @AppStorage("maily.accountIdentities.v1") private var accountIdentityJSON = ""
@@ -136,6 +137,26 @@ public struct InboxView: View {
             ComposeView(iCloudEmailAddress: accountIdentities[.iCloud], onClose: { isComposePresented = false })
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $isDraftsPresented) {
+            DraftsView(
+                messages: messages,
+                onOpenConversation: { conversation in
+                    isDraftsPresented = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        selectedConversation = conversation
+                    }
+                },
+                onCompose: {
+                    isDraftsPresented = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        isComposePresented = true
+                    }
+                },
+                onClose: { isDraftsPresented = false }
+            )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $isSwipeSettingsPresented) {
             SwipeSettingsView(configurations: $swipeConfigurations)
@@ -439,7 +460,11 @@ public struct InboxView: View {
         HStack {
             navigationItem("tray.full.fill", title: "Inbox", selected: true)
             Spacer()
-            navigationItem("star", title: "VIP")
+            Button { isDraftsPresented = true } label: {
+                navigationItem("doc.text", title: "Drafts")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open drafts")
             Spacer()
             navigationItem("clock", title: "Later")
             Spacer()
