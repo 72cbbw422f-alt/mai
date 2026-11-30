@@ -45,6 +45,13 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.uidStoreFlag(uid: "42; LOGOUT", flag: .seen, enabled: true), tag: "A011"))
     }
 
+
+    func testEncodesArchiveAndTrashMovesSafely() throws {
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidMove(uid: "42", destination: .archive), tag: "A012"), "A012 UID MOVE 42 \"Archive\"\\r\\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidMove(uid: "42", destination: .trash), tag: "A013"), "A013 UID MOVE 42 \"Deleted Messages\"\\r\\n")
+        XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.uidMove(uid: "42; LOGOUT", destination: .trash), tag: "A014"))
+    }
+
     func testParsesBoundedIMAPLiteralByteCounts() {
         XCTAssertEqual(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {42}"), 42)
         XCTAssertEqual(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {0}"), 0)
