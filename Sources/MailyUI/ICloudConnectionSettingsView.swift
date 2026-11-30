@@ -27,13 +27,8 @@ public struct ICloudConnectionSettingsView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("name@icloud.com", text: $emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.emailAddress)
 
             SecureField("App-specific password", text: $appSpecificPassword)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
 
             HStack(spacing: 10) {
                 Button {
