@@ -25,6 +25,26 @@ final class ICloudIMAPClientTests: XCTestCase {
         XCTAssertFalse(snapshot.closed)
     }
 
+    func testFetchesInboxUIDsAfterAuthentication() async throws {
+        let transport = FakeIMAPTransport(lines: [
+            "* OK iCloud Mail ready",
+            "* CAPABILITY IMAP4rev1",
+            "M001 OK capability complete",
+            "M002 OK login complete",
+            "M003 OK inbox selected",
+            "* SEARCH 4 8 15",
+            "M005 OK search complete"
+        ])
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        try await client.authenticate(configuration: configuration, appPassword: "app-password")
+
+        let uids = try await client.fetchInboxUIDs()
+        XCTAssertEqual(uids, ["4", "8", "15"])
+        let snapshot = await transport.snapshot()
+        XCTAssertTrue(snapshot.sent.contains("M005 UID SEARCH ALL\\r\\n"))
+    }
+
     func testRejectedLoginIsReportedAsAuthenticationFailureAndClosesTransport() async throws {
         let transport = FakeIMAPTransport(lines: [
             "* OK iCloud Mail ready",
