@@ -141,6 +141,70 @@ final class ICloudSMTPClientTests: XCTestCase {
         XCTAssertTrue(snapshot.sent.contains { $0.contains("Cc: Copy <copy@example.com>") })
     }
 
+
+    func testIncludesReplyThreadingHeadersInMIMEData() async throws {
+        let transport = MockICloudSMTPTransport(lines: [
+            "220 smtp.mail.me.com ready",
+            "250 smtp.mail.me.com",
+            "220 Begin TLS",
+            "250 smtp.mail.me.com",
+            "334 VXNlcm5hbWU6",
+            "334 UGFzc3dvcmQ6",
+            "235 Authentication successful",
+            "250 Sender OK",
+            "250 Recipient OK",
+            "354 Send data",
+            "250 Message accepted",
+            "221 Bye"
+        ])
+        let config = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        let message = MailOutgoingMessage(
+            account: .iCloud,
+            to: [MailAddress(name: "Friend", email: "friend@example.com")],
+            subject: "Re: Hello",
+            body: "A reply",
+            inReplyToMessageID: "<original-message@example.com>"
+        )
+
+        try await ICloudSMTPClient(transport: transport).send(
+            configuration: config,
+            appPassword: "app-password",
+            message: message
+        )
+
+        let dataCommand = try XCTUnwrap(transport.snapshot().sent.first {
+            $0.contains("In-Reply-To:") && $0.contains("References:")
+        })
+        XCTAssertTrue(dataCommand.contains("In-Reply-To: <original-message@example.com>"))
+        XCTAssertTrue(dataCommand.contains("References: <original-message@example.com>"))
+    }
+
+    func testRejectsUnsafeReplyMessageIDBeforeConnecting() async throws {
+        let transport = MockICloudSMTPTransport(lines: [])
+        let config = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        let message = MailOutgoingMessage(
+            account: .iCloud,
+            to: [MailAddress(name: "", email: "friend@example.com")],
+            subject: "Re: Hello",
+            body: "A reply",
+            inReplyToMessageID: "<message@example.com>\\r\\nBcc: attacker@example.com"
+        )
+
+        do {
+            try await ICloudSMTPClient(transport: transport).send(
+                configuration: config,
+                appPassword: "app-password",
+                message: message
+            )
+            XCTFail("Expected unsafe Message-ID to be rejected")
+        } catch {
+            XCTAssertEqual(error as? ICloudSMTPError, .invalidMessage)
+        }
+
+        XCTAssertNil(transport.snapshot().host)
+        XCTAssertTrue(transport.snapshot().sent.isEmpty)
+    }
+
 }
 
 private final class MockICloudSMTPTransport: ICloudSMTPLineTransport, @unchecked Sendable {
