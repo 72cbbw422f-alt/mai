@@ -3,10 +3,12 @@ import Foundation
 public struct ICloudInboxDelta {
     public let changedMessages: [MailMessage]
     public let removedMessageIDs: Set<String>
+    public let messageFlags: [ICloudMessageFlags]
 
-    public init(changedMessages: [MailMessage], removedMessageIDs: Set<String>) {
+    public init(changedMessages: [MailMessage], removedMessageIDs: Set<String>, messageFlags: [ICloudMessageFlags] = []) {
         self.changedMessages = changedMessages
         self.removedMessageIDs = removedMessageIDs
+        self.messageFlags = messageFlags
     }
 }
 
@@ -56,6 +58,7 @@ public struct ICloudProvider: MailProvider {
 
         let uids = try await client.fetchInboxUIDs()
         let serverUIDs = Set(uids)
+        let messageFlags = try await client.fetchInboxFlags()
         let removedIDs = existingProviderIDs.subtracting(serverUIDs)
         let recentUIDs = Array(uids.filter { !existingProviderIDs.contains($0) }.suffix(100).reversed())
         var messages: [MailMessage] = []
@@ -96,7 +99,7 @@ public struct ICloudProvider: MailProvider {
             ))
         }
 
-        return ICloudInboxDelta(changedMessages: messages, removedMessageIDs: removedIDs)
+        return ICloudInboxDelta(changedMessages: messages, removedMessageIDs: removedIDs, messageFlags: messageFlags)
     }
 
     public func send(_ message: MailOutgoingMessage) async throws {
