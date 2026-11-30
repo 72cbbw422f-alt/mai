@@ -15,7 +15,7 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
     public func connect(host: String, port: Int) async throws {
         try await perform {
             guard self.input == nil, self.output == nil,
-                  (1...UInt16.max).contains(port) else {
+                  (1...65_535).contains(port) else {
                 throw ICloudSMTPError.connectionFailed
             }
             var readStream: Unmanaged<CFReadStream>?
@@ -49,8 +49,8 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
                 kCFStreamSSLAllowsExpiredRoots as String: false
             ]
             let cfSettings = settings as CFDictionary
-            guard CFReadStreamSetProperty(input as CFReadStream, kCFStreamPropertySSLSettings, cfSettings),
-                  CFWriteStreamSetProperty(output as CFWriteStream, kCFStreamPropertySSLSettings, cfSettings) else {
+            guard CFReadStreamSetProperty(input as CFReadStream, CFStreamPropertyKey(kCFStreamPropertySSLSettings), cfSettings),
+                  CFWriteStreamSetProperty(output as CFWriteStream, CFStreamPropertyKey(kCFStreamPropertySSLSettings), cfSettings) else {
                 throw ICloudSMTPError.tlsNegotiationFailed
             }
             self.tlsEnabled = true
@@ -90,7 +90,7 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
     }
 
     public func close() async {
-        await perform {
+        try? await perform {
             self.input?.close()
             self.output?.close()
             self.input = nil
