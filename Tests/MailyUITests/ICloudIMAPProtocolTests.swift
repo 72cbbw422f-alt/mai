@@ -32,6 +32,14 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertNil(ICloudIMAPProtocol.searchResults(in: "A005 OK search complete"))
     }
 
+    func testParsesBoundedIMAPLiteralByteCounts() {
+        XCTAssertEqual(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {42}"), 42)
+        XCTAssertEqual(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {0}"), 0)
+        XCTAssertNil(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {4+}"))
+        XCTAssertNil(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {-1}"))
+        XCTAssertNil(ICloudIMAPProtocol.literalByteCount(in: "* 1 FETCH (BODY[TEXT] {999999999}"))
+    }
+
     func testRecognizesOnlyMatchingTaggedCompletion() {
         XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A001 OK LOGIN completed", tag: "A001"), .ok)
         XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A002 NO authentication failed", tag: "A002"), .no)
