@@ -80,11 +80,11 @@ public struct ICloudProvider: MailProvider {
             let sentAt = parsed.headers.date
             let body = plainText ?? ""
             let preview = body
-                .split(whereSeparator: \\.isNewline)
+                .split(whereSeparator: \.isNewline)
                 .joined(separator: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let initials = senderName.split(whereSeparator: \\.isWhitespace).prefix(2)
-                .compactMap(\\.first).map(String.init).joined().uppercased()
+            let initials = senderName.split(whereSeparator: \.isWhitespace).prefix(2)
+                .compactMap(\.first).map(String.init).joined().uppercased()
 
             messages.append(MailMessage(
                 providerMessageID: uid,
