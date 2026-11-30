@@ -48,6 +48,13 @@ public struct InboxView: View {
     }
 
     public var body: some View {
+        presentedInbox
+            .animation(.spring(response: 0.3, dampingFraction: 0.86), value: undoMessage != nil)
+            .animation(.easeInOut(duration: 0.2), value: isSearchPresented)
+            .preferredColorScheme(.light)
+    }
+
+    private var inboxLayout: some View {
         VStack(spacing: 0) {
             header
             if isSearchPresented {
@@ -55,9 +62,21 @@ public struct InboxView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             accountPicker
+            syncStatus
+            messageList
+            bottomNavigation
+        }
+        .background(MailyPalette.paper)
+        .overlay(alignment: .bottom) { undoOverlay }
+    }
+
+    private var syncStatus: some View {
+        Group {
             if isGmailSyncing || gmailSyncMessage != nil || isICloudSyncing || iCloudSyncMessage != nil {
                 HStack(spacing: 8) {
-                    if isGmailSyncing || isICloudSyncing { ProgressView().controlSize(.small) }
+                    if isGmailSyncing || isICloudSyncing {
+                        ProgressView().controlSize(.small)
+                    }
                     Text(iCloudSyncMessage ?? gmailSyncMessage ?? "Syncing mail…")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(MailyPalette.slate)
@@ -67,129 +86,134 @@ public struct InboxView: View {
                 .padding(.bottom, 8)
                 .background(MailyPalette.paper)
             }
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    sectionHeader
-                    if visibleMessages.isEmpty {
-                        emptySearchState
-                    } else {
-                        ForEach(visibleMessages.filter { !conversationMessageIDs.contains($0.id) }) { message in
-                            SwipeableMessageRow(
-                                message: message,
-                                onAction: { action in handle(action, for: message) },
-                                onOpen: { open(message) },
-                                swipeConfiguration: swipeConfigurations[message.account] ?? .standard
-                            )
-                        }
-                        ForEach(visibleConversations) { conversation in
-                            ConversationPreviewRow(conversation: conversation) {
-                                openConversation(conversation)
-                            }
+        }
+    }
+
+    private var messageList: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                sectionHeader
+                if visibleMessages.isEmpty {
+                    emptySearchState
+                } else {
+                    ForEach(visibleMessages.filter { !conversationMessageIDs.contains($0.id) }) { message in
+                        SwipeableMessageRow(
+                            message: message,
+                            onAction: { action in handle(action, for: message) },
+                            onOpen: { open(message) },
+                            swipeConfiguration: swipeConfigurations[message.account] ?? .standard
+                        )
+                    }
+                    ForEach(visibleConversations) { conversation in
+                        ConversationPreviewRow(conversation: conversation) {
+                            openConversation(conversation)
                         }
                     }
                 }
-                .padding(.top, 22)
             }
-            .background(MailyPalette.porcelain)
-            bottomNavigation
+            .padding(.top, 22)
         }
-        .background(MailyPalette.paper)
-        .overlay(alignment: .bottom) {
-            if undoMessage != nil {
-                HStack {
-                    Text(undoTitle)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white)
-                    Spacer()
-                    Button("UNDO") {
-                        restoreLastMessage()
-                    }
+        .background(MailyPalette.porcelain)
+    }
+
+    @ViewBuilder
+    private var undoOverlay: some View {
+        if undoMessage != nil {
+            HStack {
+                Text(undoTitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white)
+                Spacer()
+                Button("UNDO") { restoreLastMessage() }
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(1)
                     .foregroundStyle(MailyPalette.acid)
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 15)
-                .background(MailyPalette.ink, in: RoundedRectangle(cornerRadius: 14))
-                .padding(.horizontal, 16)
-                .padding(.bottom, 72)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+            .background(MailyPalette.ink, in: RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, 16)
+            .padding(.bottom, 72)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: undoMessage != nil)
-        .animation(.easeInOut(duration: 0.2), value: isSearchPresented)
-        .sheet(item: $selectedMessage) { message in
-            MessageDetailView(message: message, onClose: { selectedMessage = nil })
-        }
-        .sheet(item: $selectedConversation) { conversation in
-            ConversationDetailView(
-                conversation: conversation,
-                replyDraftToOpen: replyDraftModeToOpen,
-                identity: accountIdentities[conversation.account].flatMap { address in
-                    MailAddress.isValidEmailAddress(address)
-                        ? MailAccountIdentity(account: conversation.account, emailAddress: address)
-                        : nil
-                },
-                onClose: { selectedConversation = nil; replyDraftModeToOpen = nil }
-            )
+    }
+
+    private var presentedInbox: some View {
+        inboxLayout
+            .sheet(item: $selectedMessage) { message in
+                MessageDetailView(message: message, onClose: { selectedMessage = nil })
+            }
+            .sheet(item: $selectedConversation) { conversation in
+                ConversationDetailView(
+                    conversation: conversation,
+                    replyDraftToOpen: replyDraftModeToOpen,
+                    identity: accountIdentities[conversation.account].flatMap { address in
+                        MailAddress.isValidEmailAddress(address)
+                            ? MailAccountIdentity(account: conversation.account, emailAddress: address)
+                            : nil
+                    },
+                    onClose: {
+                        selectedConversation = nil
+                        replyDraftModeToOpen = nil
+                    }
+                )
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $isComposePresented) {
-            ComposeView(iCloudEmailAddress: accountIdentities[.iCloud], onClose: { isComposePresented = false })
+            }
+            .sheet(isPresented: $isComposePresented) {
+                ComposeView(iCloudEmailAddress: accountIdentities[.iCloud], onClose: { isComposePresented = false })
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $isDraftsPresented) {
+                DraftsView(
+                    messages: messages,
+                    onOpenConversation: { conversation, mode in
+                        isDraftsPresented = false
+                        replyDraftModeToOpen = mode
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            selectedConversation = conversation
+                        }
+                    },
+                    onCompose: {
+                        isDraftsPresented = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            isComposePresented = true
+                        }
+                    },
+                    onClose: { isDraftsPresented = false }
+                )
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $isDraftsPresented) {
-            DraftsView(
-                messages: messages,
-                onOpenConversation: { conversation, mode in
-                    isDraftsPresented = false
-                    replyDraftModeToOpen = mode
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                        selectedConversation = conversation
-                    }
-                },
-                onCompose: {
-                    isDraftsPresented = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                        isComposePresented = true
-                    }
-                },
-                onClose: { isDraftsPresented = false }
-            )
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $isSwipeSettingsPresented) {
-            SwipeSettingsView(configurations: $swipeConfigurations)
-        }
-        .sheet(isPresented: $isAccountSettingsPresented) {
-            MailAccountSettingsView(
-                identities: $accountIdentities,
-                swipeConfigurations: $swipeConfigurations,
-                onGmailConnected: { _ in Task { await refreshGmailInbox() } },
-                onGmailDisconnected: {
-                    messages.removeAll { $0.account == .gmail }
-                    gmailSyncMessage = "Gmail disconnected"
-                }
-            )
-        }
-        .onAppear {
-            loadSwipeConfigurations()
-            loadAccountIdentities()
-            Task {
-                await restoreGmailInboxIfConnected()
-                await restoreICloudInboxIfConnected()
             }
-        }
-        .onChange(of: swipeConfigurations) { _, newValue in
-            saveSwipeConfigurations(newValue)
-        }
-        .onChange(of: accountIdentities) { _, newValue in
-            saveAccountIdentities(newValue)
-        }
-        .preferredColorScheme(.light)
+            .sheet(isPresented: $isSwipeSettingsPresented) {
+                SwipeSettingsView(configurations: $swipeConfigurations)
+            }
+            .sheet(isPresented: $isAccountSettingsPresented) {
+                MailAccountSettingsView(
+                    identities: $accountIdentities,
+                    swipeConfigurations: $swipeConfigurations,
+                    onGmailConnected: { _ in Task { await refreshGmailInbox() } },
+                    onGmailDisconnected: {
+                        messages.removeAll { $0.account == .gmail }
+                        gmailSyncMessage = "Gmail disconnected"
+                    }
+                )
+            }
+            .onAppear {
+                loadSwipeConfigurations()
+                loadAccountIdentities()
+                Task {
+                    await restoreGmailInboxIfConnected()
+                    await restoreICloudInboxIfConnected()
+                }
+            }
+            .onChange(of: swipeConfigurations) { _, newValue in
+                saveSwipeConfigurations(newValue)
+            }
+            .onChange(of: accountIdentities) { _, newValue in
+                saveAccountIdentities(newValue)
+            }
     }
 
     @MainActor
