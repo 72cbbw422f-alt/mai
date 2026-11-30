@@ -8,6 +8,7 @@ public struct ConversationReplyComposer: View {
     @State private var replyText: String
     @State private var recipients: [MailAddress]
     @State private var newRecipientEmail = ""
+    @AppStorage("maily.replyDrafts.v1") private var savedDraftsJSON = ""
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
     @AppStorage("maily.gmail.connectedEmail") private var gmailConnectedEmail = ""
@@ -133,7 +134,7 @@ public struct ConversationReplyComposer: View {
 
             HStack(spacing: 12) {
                 Button(action: onClose) {
-                    Label("Discard", systemImage: "xmark")
+                    Label("Discard", systemImage: "trash")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(MailyPalette.ink)
                         .frame(maxWidth: .infinity)
@@ -162,7 +163,9 @@ public struct ConversationReplyComposer: View {
         }
         .background(MailyPalette.paper)
         .preferredColorScheme(.light)
-        .task { restoreGmailState() }
+        .task { restoreDraft(); restoreGmailState() }
+        .onChange(of: replyText) { _, _ in persistDraft() }
+        .onChange(of: recipients) { _, _ in persistDraft() }
     }
 
     private var canSend: Bool {
@@ -223,6 +226,53 @@ public struct ConversationReplyComposer: View {
         } catch {
             statusMessage = "Could not send: \(error.localizedDescription)"
         }
+    }
+
+
+    private var draftStorageKey: String {
+        "\(draft.account.rawValue)|\(draft.threadID)|\(draft.mode.rawValue)"
+    }
+
+    private struct SavedReplyDraft: Codable {
+        struct Recipient: Codable {
+            let name: String
+            let email: String?
+        }
+        let body: String
+        let recipients: [Recipient]
+    }
+
+    private func restoreDraft() {
+        guard let data = savedDraftsJSON.data(using: .utf8),
+              let drafts = try? JSONDecoder().decode([String: SavedReplyDraft].self, from: data),
+              let saved = drafts[draftStorageKey] else { return }
+        replyText = saved.body
+        recipients = saved.recipients.map { MailAddress(name: $0.name, email: $0.email) }
+    }
+
+    private func persistDraft() {
+        guard !replyText.isEmpty || !recipients.isEmpty else { return }
+        var drafts = (try? JSONDecoder().decode([String: SavedReplyDraft].self, from: Data(savedDraftsJSON.utf8))) ?? [:]
+        drafts[draftStorageKey] = SavedReplyDraft(
+            body: replyText,
+            recipients: recipients.map { .init(name: $0.name, email: $0.email) }
+        )
+        if let data = try? JSONEncoder().encode(drafts) {
+            savedDraftsJSON = String(decoding: data, as: UTF8.self)
+        }
+    }
+
+    private func removeSavedDraft() {
+        var drafts = (try? JSONDecoder().decode([String: SavedReplyDraft].self, from: Data(savedDraftsJSON.utf8))) ?? [:]
+        drafts.removeValue(forKey: draftStorageKey)
+        if let data = try? JSONEncoder().encode(drafts) {
+            savedDraftsJSON = String(decoding: data, as: UTF8.self)
+        }
+    }
+
+    private func discardDraft() {
+        removeSavedDraft()
+        onClose()
     }
 
     private func addRecipient() {
