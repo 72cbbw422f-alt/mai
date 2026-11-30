@@ -1,5 +1,6 @@
 import Foundation
 import CFNetwork
+import Darwin
 
 /// SMTP socket transport backed by CFStream so STARTTLS can be enabled on
 /// the already-open TCP socket after the server accepts the STARTTLS command.
@@ -31,6 +32,7 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
                 output.close()
                 throw ICloudSMTPError.connectionFailed
             }
+            try Self.configureSocketTimeouts(input: input)
             self.input = input
             self.output = output
             self.receiveBuffer.removeAll(keepingCapacity: true)
@@ -106,6 +108,36 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
                 do { continuation.resume(returning: try operation()) }
                 catch { continuation.resume(throwing: error) }
             }
+        }
+    }
+
+    /// Bounds blocking socket reads and writes so a silent SMTP peer cannot
+    /// hold the transport queue indefinitely.
+    private static func configureSocketTimeouts(input: InputStream) throws {
+        let property = CFReadStreamCopyProperty(
+            input as CFReadStream,
+            CFStreamPropertyKey(kCFStreamPropertySocketNativeHandle)
+        )
+        guard let socketData = property as? Data,
+              socketData.count == MemoryLayout<CInt>.size else {
+            throw ICloudSMTPError.connectionFailed
+        }
+
+        let descriptor = socketData.withUnsafeBytes { rawBuffer -> CInt in
+            rawBuffer.load(as: CInt.self)
+        }
+        var timeout = timeval(tv_sec: 30, tv_usec: 0)
+        let timeoutSize = socklen_t(MemoryLayout<timeval>.size)
+        let receiveResult = setsockopt(
+            descriptor, SOL_SOCKET, SO_RCVTIMEO,
+            &timeout, timeoutSize
+        )
+        let sendResult = setsockopt(
+            descriptor, SOL_SOCKET, SO_SNDTIMEO,
+            &timeout, timeoutSize
+        )
+        guard receiveResult == 0, sendResult == 0 else {
+            throw ICloudSMTPError.connectionFailed
         }
     }
 
