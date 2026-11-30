@@ -38,11 +38,12 @@ All actions will be customizable per account. Destructive actions must be delibe
 - Configurable short and long swipe actions for each account, including archive, delete, read/unread, snooze, flag and important.
 - Undo affordance for local preview removals.
 - Tap-to-open message detail sheet and newsletter unsubscribe preview.
-- Compose screen with explicit iCloud/Gmail sender-account selection; send remains disabled until provider integration.
+- Compose screen with explicit iCloud/Gmail sender-account selection and provider-backed send actions.
+- iCloud SMTP delivery is wired through validated STARTTLS and a Keychain-stored app-specific password; real authenticated delivery still needs a live mailbox test.
 - Independent VIP, needs-reply, waiting-for-reply and to-do status indicators.
 - Per-account swipe settings screen, connected to inbox gestures and saved locally between launches.
 - Swift Package tests and an iOS Simulator CI build workflow have been added.
 
 ## Important limitation
 
-The current inbox uses sample messages. No mailbox is connected and no real email is fetched, sent, deleted, archived, snoozed or unsubscribed yet. Provider integration and secure account authentication are separate implementation phases.
+The inbox still includes clearly identifiable sample messages alongside connected-provider data. Gmail and iCloud have provider integration for selected operations; capabilities differ by provider. iCloud SMTP is connected to compose, but a successful live authenticated send has not yet been verified. Snooze and unsubscribe are not provider-backed.
