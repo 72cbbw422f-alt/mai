@@ -42,7 +42,7 @@ final class ICloudIMAPClientTests: XCTestCase {
         let uids = try await client.fetchInboxUIDs()
         XCTAssertEqual(uids, ["4", "8", "15"])
         let snapshot = await transport.snapshot()
-        XCTAssertTrue(snapshot.sent.contains("M005 UID SEARCH ALL\\r\\n"))
+        XCTAssertTrue(snapshot.sent.contains("M005 UID SEARCH ALL\r\n"))
     }
 
     func testRejectedLoginIsReportedAsAuthenticationFailureAndClosesTransport() async throws {
