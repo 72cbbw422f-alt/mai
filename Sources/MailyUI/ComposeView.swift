@@ -170,7 +170,7 @@ public struct ComposeView: View {
     private var accountStatusText: String {
         if selectedAccount == .iCloud {
             if iCloudEmailAddress?.isEmpty != false { return "Add your iCloud address in More → Accounts." }
-            return isICloudConnected ? "Sending from \\(iCloudEmailAddress ?? "iCloud")" : "Save an iCloud app-specific password in More → Accounts."
+            return isICloudConnected ? "Sending from \(iCloudEmailAddress ?? "iCloud")" : "Save an iCloud app-specific password in More → Accounts."
         }
         if !isGmailConnected {
             return "Connect Gmail in More → Accounts before sending."
