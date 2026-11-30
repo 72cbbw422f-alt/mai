@@ -37,7 +37,7 @@ public struct ICloudMIMEBody: Equatable {
 
         func parameter(_ name: String, in field: String) -> String? {
             guard let value = values[field] else { return nil }
-            let pattern = "(?:^|;)\\\\s*" + NSRegularExpression.escapedPattern(for: name) + "=([^;]+)"
+            let pattern = "(?:^|;)\\s*" + NSRegularExpression.escapedPattern(for: name) + "=([^;]+)"
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
                   let match = regex.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)),
                   let range = Range(match.range(at: 1), in: value) else { return nil }
