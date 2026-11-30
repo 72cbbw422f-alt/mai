@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Stores an iCloud Mail app-specific password in Keychain.
-/// Saving credentials does not claim the mailbox is connected; a live IMAP
-/// authentication handshake is required before that status can be shown.
+/// Stores an iCloud Mail app-specific password in Keychain and can verify it
+/// with a real TLS-protected IMAP login.
 public struct ICloudConnectionSettingsView: View {
     @Binding private var emailAddress: String
     @State private var appSpecificPassword = ""
     @State private var hasSavedPassword = false
     @State private var statusMessage: String?
     @State private var isError = false
+    @State private var isConnecting = false
 
     private let credentialStore: any MailCredentialStoring
 
@@ -27,7 +27,6 @@ public struct ICloudConnectionSettingsView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("name@icloud.com", text: $emailAddress)
-
             SecureField("App-specific password", text: $appSpecificPassword)
 
             HStack(spacing: 10) {
@@ -39,11 +38,25 @@ public struct ICloudConnectionSettingsView: View {
                 .disabled(normalizedConfiguration == nil || appSpecificPassword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                 if hasSavedPassword {
+                    Button {
+                        Task { await verifyConnection() }
+                    } label: {
+                        if isConnecting {
+                            ProgressView()
+                        } else {
+                            Label("Test connection", systemImage: "antenna.radiowaves.left.and.right")
+                        }
+                    }
+                    .disabled(isConnecting || normalizedConfiguration == nil)
+                }
+
+                if hasSavedPassword {
                     Button(role: .destructive) {
                         removePassword()
                     } label: {
                         Label("Remove", systemImage: "trash")
                     }
+                    .disabled(isConnecting)
                 }
             }
             .font(.system(size: 12, weight: .semibold))
@@ -54,7 +67,7 @@ public struct ICloudConnectionSettingsView: View {
                     .foregroundStyle(isError ? MailyPalette.vermilion : MailyPalette.sage)
             }
 
-            Text("Create an app-specific password in your Apple Account settings. Your regular Apple Account password will not work here. Saving it stores the credential in this device’s Keychain; mailbox connection and sync are not active yet.")
+            Text("Create an app-specific password in your Apple Account settings. Your regular Apple Account password will not work here. The password is stored in this device’s Keychain. Test connection verifies a real encrypted IMAP login; mailbox sync is a separate next step.")
                 .font(.system(size: 11))
                 .foregroundStyle(MailyPalette.slate)
                 .fixedSize(horizontal: false, vertical: true)
@@ -97,10 +110,38 @@ public struct ICloudConnectionSettingsView: View {
             emailAddress = configuration.emailAddress
             appSpecificPassword = ""
             hasSavedPassword = true
-            statusMessage = "App-specific password saved in Keychain. Account not connected yet."
+            statusMessage = "App-specific password saved in Keychain. Test the connection to verify it."
             isError = false
         } catch {
             statusMessage = "Could not save the password securely."
+            isError = true
+        }
+    }
+
+    @MainActor
+    private func verifyConnection() async {
+        guard let configuration = normalizedConfiguration else { return }
+        isConnecting = true
+        defer { isConnecting = false }
+
+        do {
+            guard let password = try credentialStore.read(for: .iCloud, kind: .appPassword),
+                  !password.isEmpty else {
+                throw MailProviderError.authorizationRequired
+            }
+            let client = ICloudIMAPClient(transport: ICloudNWIMAPTransport())
+            try await client.authenticate(configuration: configuration, appPassword: password)
+            await client.disconnect()
+            statusMessage = "iCloud Mail login verified. Inbox synchronization is not enabled yet."
+            isError = false
+        } catch ICloudIMAPError.authenticationRejected {
+            statusMessage = "Apple rejected the app-specific password. Create a new one and save it again."
+            isError = true
+        } catch ICloudIMAPError.tlsNegotiationFailed {
+            statusMessage = "A secure connection could not be established."
+            isError = true
+        } catch {
+            statusMessage = "Could not connect to iCloud Mail. Check the network and try again."
             isError = true
         }
     }
