@@ -40,6 +40,26 @@ public struct ICloudIMAPClient: Sendable {
         }
     }
 
+    /// Returns the UIDs currently present in INBOX. Call after authenticate().
+    public func fetchInboxUIDs() async throws -> [String] {
+        let wireCommand = try ICloudIMAPProtocol.encode(.uidSearchAll, tag: "M005")
+        try await transport.send(wireCommand)
+        var uids: [String] = []
+        while true {
+            let line = try await transport.readLine()
+            if let results = ICloudIMAPProtocol.searchResults(in: line) {
+                uids = results
+            }
+            guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: "M005") else {
+                continue
+            }
+            switch completion {
+            case .ok: return uids
+            case .no, .bad: throw ICloudIMAPError.serverRejectedCommand
+            }
+        }
+    }
+
     public func disconnect() async {
         do {
             try await execute(.logout, tag: "M004")
