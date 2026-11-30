@@ -35,7 +35,7 @@ public struct ICloudProvider: MailProvider {
         configuration: ICloudMailConfiguration,
         credentialStore: any MailCredentialStoring = KeychainMailCredentialStore(),
         makeTransport: @escaping @Sendable () -> any ICloudIMAPLineTransport = { ICloudNWIMAPTransport() },
-        makeSMTPTransport: (@Sendable () -> any ICloudSMTPLineTransport)? = nil
+        makeSMTPTransport: (@Sendable () -> any ICloudSMTPLineTransport)? = { ICloudSMTPStreamTransport() }
     ) {
         self.configuration = configuration
         self.credentialStore = credentialStore
