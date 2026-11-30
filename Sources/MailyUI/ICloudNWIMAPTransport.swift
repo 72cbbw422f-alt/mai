@@ -185,7 +185,7 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
             return
         }
 
-        if let line = takeBufferedLine() {
+        if lineContinuation != nil, let line = takeBufferedLine() {
             if let continuation = lineContinuation {
                 lineContinuation = nil
                 continuation.resume(returning: line)
@@ -198,12 +198,22 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
                 lineContinuation = nil
                 continuation.resume(throwing: error)
             }
+            if let continuation = bytesContinuation {
+                bytesContinuation = nil
+                requestedByteCount = nil
+                continuation.resume(throwing: error)
+            }
             return
         }
 
         if isComplete {
             if let continuation = lineContinuation {
                 lineContinuation = nil
+                continuation.resume(throwing: ICloudIMAPError.malformedResponse)
+            }
+            if let continuation = bytesContinuation {
+                bytesContinuation = nil
+                requestedByteCount = nil
                 continuation.resume(throwing: ICloudIMAPError.malformedResponse)
             }
             return
