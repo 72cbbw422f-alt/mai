@@ -64,7 +64,7 @@ public struct ICloudSMTPClient: Sendable {
             }
 
             try await command(.data, accepted: [354])
-            let mime = try Self.makeMIMEMessage(message)
+            let mime = try Self.makeMIMEMessage(message, from: configuration.emailAddress)
             try await transport.send(ICloudSMTPProtocol.encode(.messageData(mime)))
             try await expectResponse([250])
             try await command(.quit, accepted: [221])
@@ -113,7 +113,7 @@ public struct ICloudSMTPClient: Sendable {
         }
     }
 
-    private static func makeMIMEMessage(_ message: MailOutgoingMessage) throws -> String {
+    private static func makeMIMEMessage(_ message: MailOutgoingMessage, from sender: String) throws -> String {
         guard !message.subject.contains(where: \.isNewline),
               (message.to + message.cc).allSatisfy({ address in
                   guard let email = address.email else { return false }
@@ -133,7 +133,10 @@ public struct ICloudSMTPClient: Sendable {
             return address.name.isEmpty ? email : "\(headerValue(address.name)) <\(email)>"
         }
 
+        guard MailAddress.isValidEmailAddress(sender), !sender.contains(where: \.isNewline) else { throw ICloudSMTPError.invalidAddress }
+
         var headers = [
+            "From: \(sender)",
             "Subject: \(headerValue(message.subject))",
             "MIME-Version: 1.0",
             "Content-Type: text/plain; charset=UTF-8",
