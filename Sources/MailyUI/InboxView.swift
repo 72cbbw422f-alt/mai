@@ -196,15 +196,16 @@ public struct InboxView: View {
 
         do {
             let provider = ICloudProvider(configuration: configuration)
-            let fetched = try await provider.fetchMessages()
-            let reconciled = MailMessage.reconcilingProviderRefresh(
-                existing: messages.filter { $0.account == .iCloud },
-                fetched: fetched,
+            let existingIDs = Set(messages.filter { $0.account == .iCloud }
+                .compactMap(\.providerMessageID))
+            let delta = try await provider.fetchChanges(existingProviderIDs: existingIDs)
+            messages = MailMessage.applyingHistoryDelta(
+                existing: messages,
+                changed: delta.changedMessages,
+                removedProviderIDs: delta.removedMessageIDs,
                 account: .iCloud
             )
-            messages.removeAll { $0.account == .iCloud }
-            messages.append(contentsOf: reconciled)
-            iCloudSyncMessage = "iCloud inbox · \(reconciled.count) messages"
+            iCloudSyncMessage = "iCloud updated · \(delta.changedMessages.count) new · \(delta.removedMessageIDs.count) removed"
         } catch {
             iCloudSyncMessage = "iCloud sync failed: \(error.localizedDescription)"
         }
