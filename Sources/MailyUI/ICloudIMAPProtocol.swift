@@ -32,7 +32,7 @@ public enum ICloudIMAPProtocol {
             guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else {
                 throw ICloudIMAPError.invalidCommand
             }
-            line = "UID FETCH \(uid) (UID ENVELOPE BODY.PEEK[TEXT])"
+            line = "UID FETCH \(uid) (UID ENVELOPE BODY.PEEK[HEADER] BODY.PEEK[TEXT])"
         case .logout:
             line = "LOGOUT"
         }
