@@ -81,6 +81,11 @@ public struct ICloudIMAPClient: Sendable {
         try await execute(.uidStoreFlag(uid: uid, flag: flag, enabled: enabled), tag: "M008")
     }
 
+    /// Moves one message out of INBOX using the server's IMAP MOVE extension.
+    public func move(uid: String, to destination: ICloudMailboxDestination) async throws {
+        try await execute(.uidMove(uid: uid, destination: destination), tag: "M009")
+    }
+
     /// Fetches RFC 5322 headers and text section as exact IMAP literals.
     public func fetchMessageParts(uid: String) async throws -> (headers: Data, body: Data) {
         let wireCommand = try ICloudIMAPProtocol.encode(.uidFetchEnvelopeAndBody(uid: uid), tag: "M006")
