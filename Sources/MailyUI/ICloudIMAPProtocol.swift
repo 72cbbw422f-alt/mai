@@ -42,7 +42,7 @@ public enum ICloudIMAPProtocol {
     /// Extracts the UID numbers from an untagged SEARCH response.
     /// A response with no matches is represented by an empty array.
     public static func searchResults(in line: String) -> [String]? {
-        let fields = line.split(whereSeparator: \\.isWhitespace)
+        let fields = line.split(whereSeparator: \.isWhitespace)
         guard fields.count >= 2, fields[0] == "*", fields[1].uppercased() == "SEARCH" else {
             return nil
         }
