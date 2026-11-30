@@ -516,6 +516,22 @@ public struct InboxView: View {
             }
             return
         }
+        if message.account == .iCloud, message.providerMessageID != nil, action == .toggleRead || action == .star {
+            guard let email = accountIdentities[.iCloud], let configuration = try? ICloudMailConfiguration(emailAddress: email) else {
+                iCloudSyncMessage = "Set your iCloud email in account settings first"
+                return
+            }
+            Task { @MainActor in
+                do {
+                    try await ICloudProvider(configuration: configuration).perform(action, on: message)
+                    applyLocalAction(action, to: message, allowsUndo: false)
+                    iCloudSyncMessage = action == .toggleRead ? "iCloud read status updated" : "iCloud flag updated"
+                } catch {
+                    iCloudSyncMessage = "iCloud action failed: \\(error.localizedDescription)"
+                }
+            }
+            return
+        }
         applyLocalAction(action, to: message)
     }
 
