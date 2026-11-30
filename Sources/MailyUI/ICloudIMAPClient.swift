@@ -84,6 +84,12 @@ public struct ICloudIMAPClient: Sendable {
         }
     }
 
+    /// Fetches a message and parses its RFC 5322 headers while retaining raw body bytes.
+    public func fetchParsedMessage(uid: String) async throws -> (headers: ICloudRFC822Headers, body: Data) {
+        let parts = try await fetchMessageParts(uid: uid)
+        return (headers: try ICloudRFC822Headers(data: parts.headers), body: parts.body)
+    }
+
     public func disconnect() async {
         do {
             try await execute(.logout, tag: "M004")
