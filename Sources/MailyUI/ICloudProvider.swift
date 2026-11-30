@@ -12,28 +12,35 @@ public struct ICloudInboxDelta {
     }
 }
 
-/// Read-only iCloud Mail adapter. Credentials are read from Keychain and never
-/// copied into the provider-neutral message model.
+/// iCloud Mail adapter. Credentials are read from Keychain and never copied
+/// into the provider-neutral message model. SMTP is opt-in until a production
+/// STARTTLS-capable transport is supplied.
 public struct ICloudProvider: MailProvider {
     public let account: MailAccount = .iCloud
-    public let capabilities = MailProviderCapabilities(
-        supportsAuthorization: false,
-        supportsFetching: true,
-        supportsSending: false
-    )
+
+    public var capabilities: MailProviderCapabilities {
+        MailProviderCapabilities(
+            supportsAuthorization: false,
+            supportsFetching: true,
+            supportsSending: makeSMTPTransport != nil
+        )
+    }
 
     private let configuration: ICloudMailConfiguration
     private let credentialStore: any MailCredentialStoring
     private let makeTransport: @Sendable () -> any ICloudIMAPLineTransport
+    private let makeSMTPTransport: (@Sendable () -> any ICloudSMTPLineTransport)?
 
     public init(
         configuration: ICloudMailConfiguration,
         credentialStore: any MailCredentialStoring = KeychainMailCredentialStore(),
-        makeTransport: @escaping @Sendable () -> any ICloudIMAPLineTransport = { ICloudNWIMAPTransport() }
+        makeTransport: @escaping @Sendable () -> any ICloudIMAPLineTransport = { ICloudNWIMAPTransport() },
+        makeSMTPTransport: (@Sendable () -> any ICloudSMTPLineTransport)? = nil
     ) {
         self.configuration = configuration
         self.credentialStore = credentialStore
         self.makeTransport = makeTransport
+        self.makeSMTPTransport = makeSMTPTransport
     }
 
     public func authorize() async throws -> MailProviderAuthorization {
@@ -73,11 +80,11 @@ public struct ICloudProvider: MailProvider {
             let sentAt = parsed.headers.date
             let body = plainText ?? ""
             let preview = body
-                .split(whereSeparator: \.isNewline)
+                .split(whereSeparator: \\.isNewline)
                 .joined(separator: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let initials = senderName.split(whereSeparator: \.isWhitespace).prefix(2)
-                .compactMap(\.first).map(String.init).joined().uppercased()
+            let initials = senderName.split(whereSeparator: \\.isWhitespace).prefix(2)
+                .compactMap(\\.first).map(String.init).joined().uppercased()
 
             messages.append(MailMessage(
                 providerMessageID: uid,
@@ -140,7 +147,23 @@ public struct ICloudProvider: MailProvider {
     }
 
     public func send(_ message: MailOutgoingMessage) async throws {
-        throw MailProviderError.unsupportedOperation
+        guard message.account == .iCloud, message.hasRecipients else {
+            throw MailProviderError.invalidMessage
+        }
+        guard let makeSMTPTransport else {
+            throw MailProviderError.unsupportedOperation
+        }
+        guard let password = try credentialStore.read(for: .iCloud, kind: .appPassword),
+              !password.isEmpty else {
+            throw MailProviderError.authorizationRequired
+        }
+
+        let client = ICloudSMTPClient(transport: makeSMTPTransport())
+        try await client.send(
+            configuration: configuration,
+            appPassword: password,
+            message: message
+        )
     }
 
     private static func textFallback(from html: String?) -> String? {
