@@ -116,7 +116,7 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
     private static func configureSocketTimeouts(input: InputStream) throws {
         let property = CFReadStreamCopyProperty(
             input as CFReadStream,
-            CFStreamPropertyKey(kCFStreamPropertySocketNativeHandle)
+            kCFStreamPropertySocketNativeHandle as CFString
         )
         guard let socketData = property as? Data,
               socketData.count == MemoryLayout<CInt>.size else {
