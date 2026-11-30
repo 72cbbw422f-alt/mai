@@ -133,7 +133,7 @@ public struct InboxView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $isComposePresented) {
-            ComposeView(onClose: { isComposePresented = false })
+            ComposeView(iCloudEmailAddress: accountIdentities[.iCloud], onClose: { isComposePresented = false })
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
