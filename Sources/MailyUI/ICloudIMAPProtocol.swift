@@ -1,0 +1,82 @@
+import Foundation
+
+/// Small, testable IMAP wire-format helpers. Network transport and mailbox
+/// state are intentionally separate so protocol framing can be verified first.
+public enum ICloudIMAPProtocol {
+    public enum Command: Equatable {
+        case capability
+        case login(username: String, password: String)
+        case selectInbox
+        case uidSearchAll
+        case uidFetchEnvelopeAndBody(uid: String)
+        case logout
+    }
+
+    public static func encode(_ command: Command, tag: String) throws -> String {
+        guard isValidTag(tag) else { throw ICloudIMAPError.invalidCommand }
+        let line: String
+        switch command {
+        case .capability:
+            line = "CAPABILITY"
+        case let .login(username, password):
+            guard !username.isEmpty, !password.isEmpty,
+                  !containsLineBreak(username), !containsLineBreak(password) else {
+                throw ICloudIMAPError.invalidCommand
+            }
+            line = "LOGIN \(quote(username)) \(quote(password))"
+        case .selectInbox:
+            line = "SELECT INBOX"
+        case .uidSearchAll:
+            line = "UID SEARCH ALL"
+        case let .uidFetchEnvelopeAndBody(uid):
+            guard !uid.isEmpty, uid.allSatisfy(\.isNumber) else {
+                throw ICloudIMAPError.invalidCommand
+            }
+            line = "UID FETCH \(uid) (UID ENVELOPE BODY.PEEK[TEXT])"
+        case .logout:
+            line = "LOGOUT"
+        }
+        return "\(tag) \(line)\r\n"
+    }
+
+    /// Returns the tagged completion status for a response line, if present.
+    public static func completionStatus(in line: String, tag: String) -> Completion? {
+        let fields = line.split(whereSeparator: \.isWhitespace)
+        guard fields.count >= 2, fields[0] == Substring(tag) else { return nil }
+        switch fields[1].uppercased() {
+        case "OK": return .ok
+        case "NO": return .no
+        case "BAD": return .bad
+        default: return nil
+        }
+    }
+
+    public enum Completion: Equatable {
+        case ok
+        case no
+        case bad
+    }
+
+    private static func quote(_ value: String) -> String {
+        "\"" + value
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"") + "\""
+    }
+
+    private static func isValidTag(_ tag: String) -> Bool {
+        !tag.isEmpty && tag.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+    }
+
+    private static func containsLineBreak(_ value: String) -> Bool {
+        value.contains("\r") || value.contains("\n")
+    }
+}
+
+public enum ICloudIMAPError: Error, Equatable {
+    case invalidCommand
+    case authenticationRejected
+    case serverRejectedCommand
+    case connectionFailed
+    case tlsNegotiationFailed
+    case malformedResponse
+}
