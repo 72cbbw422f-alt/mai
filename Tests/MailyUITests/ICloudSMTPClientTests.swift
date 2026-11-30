@@ -48,6 +48,7 @@ final class ICloudSMTPClientTests: XCTestCase {
         XCTAssertTrue(snapshot.sent.contains { $0.contains("MAIL FROM:<user@icloud.com>") })
         XCTAssertTrue(snapshot.sent.contains { $0.contains("RCPT TO:<friend@example.com>") })
         XCTAssertTrue(snapshot.sent.contains { $0.contains("Subject: Hello") })
+        XCTAssertTrue(snapshot.sent.contains { $0.contains("From: user@icloud.com") })
     }
 
     func testDoesNotSendCredentialsWhenSTARTTLSIsRejected() async throws {
