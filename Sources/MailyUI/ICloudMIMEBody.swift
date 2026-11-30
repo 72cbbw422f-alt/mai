@@ -42,7 +42,7 @@ public struct ICloudMIMEBody: Equatable {
                   let match = regex.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)),
                   let range = Range(match.range(at: 1), in: value) else { return nil }
             return String(value[range]).trimmingCharacters(in: .whitespacesAndNewlines)
-                .trimmingCharacters(in: CharacterSet(charactersIn: "\\\""))
+                .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
         }
 
         var mediaType: String {
@@ -106,11 +106,11 @@ public struct ICloudMIMEBody: Equatable {
 
     private static func parseHeaders(_ data: Data) -> EntityHeaders {
         let raw = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
-        let normalized = raw.replacingOccurrences(of: "\\r\\n", with: "\\n")
+        let normalized = raw.replacingOccurrences(of: "\r\n", with: "\n")
         var fields: [String: String] = [:]
         var current: String?
-        for line in normalized.components(separatedBy: "\\n") {
-            if line.hasPrefix(" ") || line.hasPrefix("\\t"), let current {
+        for line in normalized.components(separatedBy: "\n") {
+            if line.hasPrefix(" ") || line.hasPrefix("\t"), let current {
                 fields[current, default: ""] += " " + line.trimmingCharacters(in: .whitespaces)
                 continue
             }
@@ -130,12 +130,12 @@ public struct ICloudMIMEBody: Equatable {
         return pieces.dropFirst().compactMap { piece in
             if piece.hasPrefix("--") { return nil }
             var part = piece
-            if part.hasPrefix("\\r\\n") { part.removeFirst(2) }
-            else if part.hasPrefix("\\n") { part.removeFirst() }
-            if let end = part.range(of: "\\r\\n--") { part = String(part[..<end.lowerBound]) }
-            else if let end = part.range(of: "\\n--") { part = String(part[..<end.lowerBound]) }
-            while part.hasSuffix("\\r\\n") { part.removeLast(2) }
-            while part.hasSuffix("\\n") { part.removeLast() }
+            if part.hasPrefix("\r\n") { part.removeFirst(2) }
+            else if part.hasPrefix("\n") { part.removeFirst() }
+            if let end = part.range(of: "\r\n--") { part = String(part[..<end.lowerBound]) }
+            else if let end = part.range(of: "\n--") { part = String(part[..<end.lowerBound]) }
+            while part.hasSuffix("\r\n") { part.removeLast(2) }
+            while part.hasSuffix("\n") { part.removeLast() }
             return part.isEmpty ? nil : Data(part.utf8)
         }
     }
