@@ -205,7 +205,10 @@ public struct InboxView: View {
                 removedProviderIDs: delta.removedMessageIDs,
                 account: .iCloud
             )
-            iCloudSyncMessage = "iCloud updated · \(delta.changedMessages.count) new · \(delta.removedMessageIDs.count) removed"
+            messages = MailMessage.applyingICloudFlags(existing: messages, flags: delta.messageFlags)
+            let unreadCount = delta.messageFlags.filter(\.isUnread).count
+            let flaggedCount = delta.messageFlags.filter(\.isFlagged).count
+            iCloudSyncMessage = "iCloud updated · \(delta.changedMessages.count) new · \(delta.removedMessageIDs.count) removed · \(unreadCount) unread · \(flaggedCount) flagged"
         } catch {
             iCloudSyncMessage = "iCloud sync failed: \(error.localizedDescription)"
         }
