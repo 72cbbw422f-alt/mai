@@ -42,11 +42,11 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
             guard let input = self.input, let output = self.output, !self.tlsEnabled else {
                 throw ICloudSMTPError.tlsNegotiationFailed
             }
+            // Certificate-chain validation is enabled by default; setting the
+            // peer name ensures hostname verification targets Apple's SMTP host.
             let settings: [String: Any] = [
                 kCFStreamSSLPeerName as String: "smtp.mail.me.com",
-                kCFStreamSSLValidatesCertificateChain as String: true,
-                kCFStreamSSLAllowsExpiredCertificates as String: false,
-                kCFStreamSSLAllowsExpiredRoots as String: false
+                kCFStreamSSLValidatesCertificateChain as String: true
             ]
             let cfSettings = settings as CFDictionary
             guard CFReadStreamSetProperty(input as CFReadStream, CFStreamPropertyKey(kCFStreamPropertySSLSettings), cfSettings),
