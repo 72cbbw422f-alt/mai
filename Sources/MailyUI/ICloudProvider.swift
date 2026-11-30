@@ -105,15 +105,21 @@ public struct ICloudProvider: MailProvider {
     /// Applies supported read/star changes to the iCloud mailbox on the server.
     public func perform(_ action: MailSwipeAction, on message: MailMessage) async throws {
         guard message.account == .iCloud, let uid = message.providerMessageID, !uid.isEmpty else { throw MailProviderError.invalidMessage }
-        let flag: ICloudStoreFlag
-        let enabled: Bool
+        let flagUpdate: (ICloudStoreFlag, Bool)?
+        let moveDestination: ICloudMailboxDestination?
         switch action {
         case .toggleRead:
-            flag = .seen
-            enabled = message.isUnread
+            flagUpdate = (.seen, message.isUnread)
+            moveDestination = nil
         case .star:
-            flag = .flagged
-            enabled = !message.isFlagged
+            flagUpdate = (.flagged, !message.isFlagged)
+            moveDestination = nil
+        case .archive:
+            flagUpdate = nil
+            moveDestination = .archive
+        case .delete:
+            flagUpdate = nil
+            moveDestination = .trash
         default:
             throw MailProviderError.unsupportedOperation
         }
@@ -121,7 +127,11 @@ public struct ICloudProvider: MailProvider {
         let client = ICloudIMAPClient(transport: makeTransport())
         try await client.authenticate(configuration: configuration, appPassword: password)
         do {
-            try await client.setFlag(uid: uid, flag: flag, enabled: enabled)
+            if let (flag, enabled) = flagUpdate {
+                try await client.setFlag(uid: uid, flag: flag, enabled: enabled)
+            } else if let destination = moveDestination {
+                try await client.move(uid: uid, to: destination)
+            }
             await client.disconnect()
         } catch {
             await client.disconnect()
