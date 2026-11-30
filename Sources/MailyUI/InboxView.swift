@@ -138,11 +138,15 @@ public struct InboxView: View {
         }
     }
 
-    private var presentedInbox: some View {
+    private var messageDetailPresentation: some View {
         inboxLayout
             .sheet(item: $selectedMessage) { message in
                 MessageDetailView(message: message, onClose: { selectedMessage = nil })
             }
+    }
+
+    private var conversationDetailPresentation: some View {
+        messageDetailPresentation
             .sheet(item: $selectedConversation) { conversation in
                 ConversationDetailView(
                     conversation: conversation,
@@ -160,11 +164,19 @@ public struct InboxView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
+    }
+
+    private var composePresentation: some View {
+        conversationDetailPresentation
             .sheet(isPresented: $isComposePresented) {
                 ComposeView(iCloudEmailAddress: accountIdentities[.iCloud], onClose: { isComposePresented = false })
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
+    }
+
+    private var draftsPresentation: some View {
+        composePresentation
             .sheet(isPresented: $isDraftsPresented) {
                 DraftsView(
                     messages: messages,
@@ -186,9 +198,17 @@ public struct InboxView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
+    }
+
+    private var swipeSettingsPresentation: some View {
+        draftsPresentation
             .sheet(isPresented: $isSwipeSettingsPresented) {
                 SwipeSettingsView(configurations: $swipeConfigurations)
             }
+    }
+
+    private var accountSettingsPresentation: some View {
+        swipeSettingsPresentation
             .sheet(isPresented: $isAccountSettingsPresented) {
                 MailAccountSettingsView(
                     identities: $accountIdentities,
@@ -200,6 +220,10 @@ public struct InboxView: View {
                     }
                 )
             }
+    }
+
+    private var presentedInbox: some View {
+        accountSettingsPresentation
             .onAppear {
                 loadSwipeConfigurations()
                 loadAccountIdentities()
