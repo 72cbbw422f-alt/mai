@@ -63,7 +63,7 @@ final class ICloudIMAPClientTests: XCTestCase {
         try await client.authenticate(configuration: configuration, appPassword: "app-password")
         try await client.setFlag(uid: "42", flag: .seen, enabled: true)
         let snapshot = await transport.snapshot()
-        XCTAssertTrue(snapshot.sent.contains("M008 UID STORE 42 +FLAGS.SILENT (\\\\Seen)\r\n"))
+        XCTAssertTrue(snapshot.sent.contains("M008 UID STORE 42 +FLAGS.SILENT (\\Seen)\r\n"))
     }
 
     func testFetchesMessageHeadersAndBodyAsExactLiteralBytes() async throws {
