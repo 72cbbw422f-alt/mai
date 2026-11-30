@@ -25,7 +25,9 @@
 - [ ] iCloud and Gmail account support
 - [ ] Live unified inbox and per-account inboxes
 - [x] Safe conversation grouping model using provider thread IDs, scoped per account\n- [x] Grouped conversation rows with message and unread counts in inbox preview\n- [x] Expandable per-message cards in the conversation reader\n- [ ] Provider timestamp ordering and full MIME message rendering
-- [x] Local reply and reply-all draft flow from a conversation\n- [ ] Provider-backed draft persistence, send, reply, reply-all and forward
+- [x] Local reply and reply-all draft flow from a conversation\n- [x] New-message send flow connected to Gmail and iCloud provider adapters
+- [ ] Provider-backed draft persistence, reply, reply-all and forward
+- [ ] Verify authenticated iCloud SMTP delivery with a real mailbox
 - [ ] Search, folders and provider synchronization
 - [x] Per-account configurable short and long swipe actions in the local preview
 - [x] Persist per-account swipe preferences locally between app launches
