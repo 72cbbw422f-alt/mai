@@ -1,0 +1,99 @@
+import XCTest
+@testable import MailyUI
+
+final class ICloudIMAPClientTests: XCTestCase {
+    func testAuthenticatesAndSelectsInboxOverConfiguredTLSEndpoint() async throws {
+        let transport = FakeIMAPTransport(lines: [
+            "* OK iCloud Mail ready",
+            "* CAPABILITY IMAP4rev1 UIDPLUS",
+            "M001 OK capability complete",
+            "M002 OK login complete",
+            "* 12 EXISTS",
+            "M003 OK inbox selected"
+        ])
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+
+        try await client.authenticate(configuration: configuration, appPassword: "app-password")
+
+        let snapshot = await transport.snapshot()
+        XCTAssertEqual(snapshot.host, ICloudMailConfiguration.imapHost)
+        XCTAssertEqual(snapshot.port, ICloudMailConfiguration.imapPort)
+        XCTAssertTrue(snapshot.sent.contains("M001 CAPABILITY\r\n"))
+        XCTAssertTrue(snapshot.sent.contains("M002 LOGIN \"user@icloud.com\" \"app-password\"\r\n"))
+        XCTAssertTrue(snapshot.sent.contains("M003 SELECT INBOX\r\n"))
+        XCTAssertFalse(snapshot.closed)
+    }
+
+    func testRejectedLoginIsReportedAsAuthenticationFailureAndClosesTransport() async throws {
+        let transport = FakeIMAPTransport(lines: [
+            "* OK iCloud Mail ready",
+            "* CAPABILITY IMAP4rev1",
+            "M001 OK capability complete",
+            "M002 NO authentication failed"
+        ])
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+
+        do {
+            try await client.authenticate(configuration: configuration, appPassword: "wrong")
+            XCTFail("Expected authentication to fail")
+        } catch {
+            XCTAssertEqual(error as? ICloudIMAPError, .authenticationRejected)
+        }
+
+        let snapshot = await transport.snapshot()
+        XCTAssertTrue(snapshot.closed)
+    }
+
+    func testMissingPasswordDoesNotOpenTransport() async throws {
+        let transport = FakeIMAPTransport(lines: [])
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+
+        do {
+            try await client.authenticate(configuration: configuration, appPassword: "")
+            XCTFail("Expected empty password to fail")
+        } catch {
+            XCTAssertEqual(error as? ICloudIMAPError, .authenticationRejected)
+        }
+
+        let snapshot = await transport.snapshot()
+        XCTAssertNil(snapshot.host)
+        XCTAssertTrue(snapshot.sent.isEmpty)
+    }
+}
+
+private actor FakeIMAPTransport: ICloudIMAPLineTransport {
+    private var lines: [String]
+    private var sent: [String] = []
+    private var host: String?
+    private var port: Int?
+    private var closed = false
+
+    init(lines: [String]) {
+        self.lines = lines
+    }
+
+    func connect(host: String, port: Int) async throws {
+        self.host = host
+        self.port = port
+    }
+
+    func send(_ data: String) async throws {
+        sent.append(data)
+    }
+
+    func readLine() async throws -> String {
+        guard !lines.isEmpty else { throw ICloudIMAPError.malformedResponse }
+        return lines.removeFirst()
+    }
+
+    func close() async {
+        closed = true
+    }
+
+    func snapshot() -> (host: String?, port: Int?, sent: [String], closed: Bool) {
+        (host, port, sent, closed)
+    }
+}
