@@ -134,14 +134,16 @@ public struct ICloudSMTPClient: Sendable {
         }
 
         var headers = [
-            "To: \(message.to.map(format).joined(separator: ", "))",
             "Subject: \(headerValue(message.subject))",
             "MIME-Version: 1.0",
             "Content-Type: text/plain; charset=UTF-8",
             "Content-Transfer-Encoding: base64"
         ]
+        if !message.to.isEmpty {
+            headers.insert("To: \(message.to.map(format).joined(separator: ", "))", at: 0)
+        }
         if !message.cc.isEmpty {
-            headers.insert("Cc: \(message.cc.map(format).joined(separator: ", "))", at: 1)
+            headers.insert("Cc: \(message.cc.map(format).joined(separator: ", "))", at: message.to.isEmpty ? 0 : 1)
         }
         let encodedBody = Data(message.body.utf8).base64EncodedString()
         let wrappedBody = encodedBody
