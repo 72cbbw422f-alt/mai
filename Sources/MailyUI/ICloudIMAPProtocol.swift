@@ -29,7 +29,7 @@ public enum ICloudIMAPProtocol {
         case .uidSearchAll:
             line = "UID SEARCH ALL"
         case let .uidFetchEnvelopeAndBody(uid):
-            guard !uid.isEmpty, uid.allSatisfy(\.isNumber) else {
+            guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else {
                 throw ICloudIMAPError.invalidCommand
             }
             line = "UID FETCH \(uid) (UID ENVELOPE BODY.PEEK[TEXT])"
@@ -64,11 +64,16 @@ public enum ICloudIMAPProtocol {
     }
 
     private static func isValidTag(_ tag: String) -> Bool {
-        !tag.isEmpty && tag.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        !tag.isEmpty && tag.unicodeScalars.allSatisfy {
+            (65...90).contains(Int($0.value))
+                || (97...122).contains(Int($0.value))
+                || (48...57).contains(Int($0.value))
+                || $0.value == 45
+        }
     }
 
     private static func containsLineBreak(_ value: String) -> Bool {
-        value.contains("\r") || value.contains("\n")
+        value.unicodeScalars.contains { $0.value == 10 || $0.value == 13 }
     }
 }
 
