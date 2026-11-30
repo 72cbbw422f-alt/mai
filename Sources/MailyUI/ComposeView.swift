@@ -8,6 +8,7 @@ public struct ComposeView: View {
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
     @AppStorage("maily.gmail.connectedEmail") private var gmailConnectedEmail = ""
+    @AppStorage("maily.composeDraft.v1") private var savedDraftJSON = ""
     @State private var recipient = ""
     @State private var subject = ""
     @State private var bodyText = ""
@@ -17,6 +18,13 @@ public struct ComposeView: View {
     @State private var isSending = false
     @State private var statusMessage: String?
     @FocusState private var focusedField: Field?
+
+    private struct SavedComposeDraft: Codable {
+        var recipient: String
+        var subject: String
+        var body: String
+        var account: String
+    }
 
     private enum Field {
         case recipient
@@ -73,7 +81,14 @@ public struct ComposeView: View {
         }
         .background(MailyPalette.paper)
         .preferredColorScheme(.light)
-        .task { restoreConnectionStates() }
+        .task {
+            restoreConnectionStates()
+            restoreDraft()
+        }
+        .onChange(of: recipient) { _, _ in persistDraft() }
+        .onChange(of: subject) { _, _ in persistDraft() }
+        .onChange(of: bodyText) { _, _ in persistDraft() }
+        .onChange(of: selectedAccount) { _, _ in persistDraft() }
     }
 
     private var header: some View {
@@ -212,6 +227,28 @@ public struct ComposeView: View {
         }
     }
 
+    private func restoreDraft() {
+        guard !savedDraftJSON.isEmpty,
+              let data = savedDraftJSON.data(using: .utf8),
+              let draft = try? JSONDecoder().decode(SavedComposeDraft.self, from: data) else { return }
+        recipient = draft.recipient
+        subject = draft.subject
+        bodyText = draft.body
+        selectedAccount = MailAccount(rawValue: draft.account) ?? selectedAccount
+    }
+
+    private func persistDraft() {
+        let draft = SavedComposeDraft(
+            recipient: recipient,
+            subject: subject,
+            body: bodyText,
+            account: selectedAccount.rawValue
+        )
+        guard let data = try? JSONEncoder().encode(draft),
+              let json = String(data: data, encoding: .utf8) else { return }
+        savedDraftJSON = json
+    }
+
     private func restoreConnectionStates() {
         isGmailConnected = GmailCredentialManager().hasCredentials() && !gmailConnectedEmail.isEmpty
         let hasAddress = iCloudEmailAddress.flatMap { try? ICloudMailConfiguration(emailAddress: $0) } != nil
@@ -252,6 +289,7 @@ public struct ComposeView: View {
                 )
                 try await provider.send(outgoing)
             }
+            savedDraftJSON = ""
             onClose()
         } catch {
             statusMessage = "Could not send: \(error.localizedDescription)"
