@@ -34,7 +34,7 @@ final class ICloudIMAPProtocolTests: XCTestCase {
     }
 
     func testParsesServerReadAndFlagState() {
-        XCTAssertEqual(ICloudIMAPProtocol.flagResult(in: #"* 23 FETCH (UID 42 FLAGS (\\Seen \\Flagged \\Answered))"#), ICloudMessageFlags(uid: "42", isUnread: false, isFlagged: true))
+        XCTAssertEqual(ICloudIMAPProtocol.flagResult(in: #"* 23 FETCH (UID 42 FLAGS (\Seen \Flagged \\Answered))"#), ICloudMessageFlags(uid: "42", isUnread: false, isFlagged: true))
         XCTAssertEqual(ICloudIMAPProtocol.flagResult(in: #"* 24 FETCH (UID 43 FLAGS ())"#), ICloudMessageFlags(uid: "43", isUnread: true, isFlagged: false))
         XCTAssertNil(ICloudIMAPProtocol.flagResult(in: "* 24 EXISTS"))
     }
