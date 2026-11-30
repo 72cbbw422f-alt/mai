@@ -25,6 +25,13 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.uidFetchEnvelopeAndBody(uid: "1; LOGOUT"), tag: "A007"))
     }
 
+    func testParsesUIDSearchResultsAndEmptyInbox() {
+        XCTAssertEqual(ICloudIMAPProtocol.searchResults(in: "* SEARCH 2 7 19"), ["2", "7", "19"])
+        XCTAssertEqual(ICloudIMAPProtocol.searchResults(in: "* SEARCH"), [])
+        XCTAssertNil(ICloudIMAPProtocol.searchResults(in: "* SEARCH 2 nope"))
+        XCTAssertNil(ICloudIMAPProtocol.searchResults(in: "A005 OK search complete"))
+    }
+
     func testRecognizesOnlyMatchingTaggedCompletion() {
         XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A001 OK LOGIN completed", tag: "A001"), .ok)
         XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A002 NO authentication failed", tag: "A002"), .no)
