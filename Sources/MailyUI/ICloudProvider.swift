@@ -1,0 +1,102 @@
+import Foundation
+
+/// Read-only iCloud Mail adapter. Credentials are read from Keychain and never
+/// copied into the provider-neutral message model.
+public struct ICloudProvider: MailProvider {
+    public let account: MailAccount = .iCloud
+    public let capabilities = MailProviderCapabilities(
+        supportsAuthorization: false,
+        supportsFetching: true,
+        supportsSending: false
+    )
+
+    private let configuration: ICloudMailConfiguration
+    private let credentialStore: any MailCredentialStoring
+    private let makeTransport: @Sendable () -> any ICloudIMAPLineTransport
+
+    public init(
+        configuration: ICloudMailConfiguration,
+        credentialStore: any MailCredentialStoring = KeychainMailCredentialStore(),
+        makeTransport: @escaping @Sendable () -> any ICloudIMAPLineTransport = { ICloudNWIMAPTransport() }
+    ) {
+        self.configuration = configuration
+        self.credentialStore = credentialStore
+        self.makeTransport = makeTransport
+    }
+
+    public func authorize() async throws -> MailProviderAuthorization {
+        throw MailProviderError.unsupportedOperation
+    }
+
+    public func fetchMessages() async throws -> [MailMessage] {
+        guard let password = try credentialStore.read(for: .iCloud, kind: .appPassword),
+              !password.isEmpty else {
+            throw MailProviderError.authorizationRequired
+        }
+
+        let client = ICloudIMAPClient(transport: makeTransport())
+        try await client.authenticate(configuration: configuration, appPassword: password)
+        defer { Task { await client.disconnect() } }
+
+        let uids = try await client.fetchInboxUIDs()
+        let recentUIDs = Array(uids.suffix(100).reversed())
+        var messages: [MailMessage] = []
+        messages.reserveCapacity(recentUIDs.count)
+
+        for uid in recentUIDs {
+            let parsed = try await client.fetchParsedMessage(uid: uid)
+            let mime = try ICloudMIMEBody(data: parsed.body)
+            let plainText = mime.plainText ?? Self.textFallback(from: mime.html)
+            let sender = parsed.headers.from
+            let senderName = sender?.name.isEmpty == false ? sender!.name : (sender?.email ?? "Unknown sender")
+            let sentAt = parsed.headers.date
+            let body = plainText ?? ""
+            let preview = body
+                .split(whereSeparator: \.isNewline)
+                .joined(separator: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let initials = senderName.split(whereSeparator: \.isWhitespace).prefix(2)
+                .compactMap(\.first).map(String.init).joined().uppercased()
+
+            messages.append(MailMessage(
+                providerMessageID: uid,
+                rfcMessageID: parsed.headers.messageID,
+                threadID: nil,
+                sender: senderName,
+                senderEmail: sender?.email,
+                toRecipients: parsed.headers.to,
+                ccRecipients: parsed.headers.cc,
+                subject: parsed.headers.subject.isEmpty ? "(No subject)" : parsed.headers.subject,
+                preview: String(preview.prefix(160)),
+                bodyText: body,
+                timeLabel: sentAt?.formatted(date: .omitted, time: .shortened) ?? "",
+                sentAt: sentAt,
+                account: .iCloud,
+                initials: initials.isEmpty ? "?" : initials,
+                isUnread: true,
+                category: "Inbox"
+            ))
+        }
+
+        return messages
+    }
+
+    public func send(_ message: MailOutgoingMessage) async throws {
+        throw MailProviderError.unsupportedOperation
+    }
+
+    private static func textFallback(from html: String?) -> String? {
+        guard let html else { return nil }
+        let withoutTags = html.replacingOccurrences(
+            of: "<[^>]+>",
+            with: " ",
+            options: .regularExpression
+        )
+        return withoutTags
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
