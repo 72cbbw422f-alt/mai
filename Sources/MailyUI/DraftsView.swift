@@ -17,8 +17,8 @@ public struct DraftsView: View {
         let account: String
     }
 
-    private struct ReplyDraft: Decodable {
-        struct Recipient: Decodable {
+    private struct ReplyDraft: Codable {
+        struct Recipient: Codable {
             let name: String
             let email: String?
         }
