@@ -83,10 +83,14 @@ public struct ComposeView: View {
         .preferredColorScheme(.light)
         .task {
             restoreConnectionStates()
+            restoreDraft()
+            // A saved draft may point to an account that has since been disconnected.
+            // Prefer an available provider instead of restoring an unusable sender.
             if selectedAccount == .iCloud && !isICloudConnected && isGmailConnected {
                 selectedAccount = .gmail
+            } else if selectedAccount == .gmail && !isGmailConnected && isICloudConnected {
+                selectedAccount = .iCloud
             }
-            restoreDraft()
         }
         .onChange(of: recipient) { _, _ in persistDraft() }
         .onChange(of: subject) { _, _ in persistDraft() }
