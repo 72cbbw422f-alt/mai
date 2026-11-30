@@ -108,13 +108,15 @@ final class ICloudIMAPClientTests: XCTestCase {
 
 private actor FakeIMAPTransport: ICloudIMAPLineTransport {
     private var lines: [String]
+    private var literals: [Data]
     private var sent: [String] = []
     private var host: String?
     private var port: Int?
     private var closed = false
 
-    init(lines: [String]) {
+    init(lines: [String], literals: [Data] = []) {
         self.lines = lines
+        self.literals = literals
     }
 
     func connect(host: String, port: Int) async throws {
@@ -129,6 +131,13 @@ private actor FakeIMAPTransport: ICloudIMAPLineTransport {
     func readLine() async throws -> String {
         guard !lines.isEmpty else { throw ICloudIMAPError.malformedResponse }
         return lines.removeFirst()
+    }
+
+    func readBytes(count: Int) async throws -> Data {
+        guard !literals.isEmpty else { throw ICloudIMAPError.malformedResponse }
+        let data = literals.removeFirst()
+        guard data.count == count else { throw ICloudIMAPError.malformedResponse }
+        return data
     }
 
     func close() async {
