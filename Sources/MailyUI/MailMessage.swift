@@ -191,6 +191,17 @@ public extension MailMessage {
         return otherAccounts + localOnly + refreshed
     }
 
+    /// Applies iCloud server-owned read and flag state while preserving local workflow metadata.
+    static func applyingICloudFlags(existing: [MailMessage], flags: [ICloudMessageFlags]) -> [MailMessage] {
+        let byUID = Dictionary(flags.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        return existing.map { message in
+            guard message.account == .iCloud, let uid = message.providerMessageID, let server = byUID[uid] else { return message }
+            var updated = message
+            updated.isUnread = server.isUnread
+            updated.isFlagged = server.isFlagged
+            return updated
+        }
+    }
     /// Reconciles a refreshed provider snapshot with the current inbox.
     /// Provider IDs preserve local row identity and user-defined workflow flags,
     /// while provider-owned fields (read/star/important/body/recipients) stay fresh.
