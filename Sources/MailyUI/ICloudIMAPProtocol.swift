@@ -8,6 +8,7 @@ public enum ICloudIMAPProtocol {
         case login(username: String, password: String)
         case selectInbox
         case uidSearchAll
+        case uidFetchFlagsAll
         case uidFetchEnvelopeAndBody(uid: String)
         case logout
     }
@@ -28,6 +29,8 @@ public enum ICloudIMAPProtocol {
             line = "SELECT INBOX"
         case .uidSearchAll:
             line = "UID SEARCH ALL"
+        case .uidFetchFlagsAll:
+            line = "UID FETCH 1:* (UID FLAGS)"
         case let .uidFetchEnvelopeAndBody(uid):
             guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else {
                 throw ICloudIMAPError.invalidCommand
@@ -51,6 +54,17 @@ public enum ICloudIMAPProtocol {
             !value.isEmpty && value.unicodeScalars.allSatisfy { (48...57).contains(Int($0.value)) }
         }) else { return nil }
         return values.map(String.init)
+    }
+
+    /// Parses one untagged FETCH response containing UID and FLAGS.
+    public static func flagResult(in line: String) -> ICloudMessageFlags? {
+        let pattern = #"^\\*\\s+\\d+\\s+FETCH\\s+\\(.*?UID\\s+(\\d+).*?FLAGS\\s+\\(([^)]*)\\)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+              let uidRange = Range(match.range(at: 1), in: line),
+              let flagsRange = Range(match.range(at: 2), in: line) else { return nil }
+        let flags = Set(line[flagsRange].split(whereSeparator: \.isWhitespace).map { $0.lowercased() })
+        return ICloudMessageFlags(uid: String(line[uidRange]), isUnread: !flags.contains(#"\\seen"#), isFlagged: flags.contains(#"\\flagged"#))
     }
 
     /// Returns the octet count when a server response line ends with an IMAP literal marker.
@@ -108,4 +122,11 @@ public enum ICloudIMAPError: Error, Equatable {
     case connectionFailed
     case tlsNegotiationFailed
     case malformedResponse
+}
+
+public struct ICloudMessageFlags: Equatable, Sendable {
+    public let uid: String
+    public let isUnread: Bool
+    public let isFlagged: Bool
+    public init(uid: String, isUnread: Bool, isFlagged: Bool) { self.uid = uid; self.isUnread = isUnread; self.isFlagged = isFlagged }
 }
