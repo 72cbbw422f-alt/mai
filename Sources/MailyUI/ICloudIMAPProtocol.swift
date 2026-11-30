@@ -53,6 +53,16 @@ public enum ICloudIMAPProtocol {
         return values.map(String.init)
     }
 
+    /// Returns the octet count when a server response line ends with an IMAP literal marker.
+    /// Literal payloads are byte-counted and may themselves contain CR/LF.
+    public static func literalByteCount(in line: String) -> Int? {
+        guard let open = line.lastIndex(of: "{"), line.hasSuffix("}") else { return nil }
+        let digits = line[line.index(after: open)..<line.index(before: line.endIndex)]
+        guard !digits.isEmpty, digits.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }),
+              let count = Int(digits), count <= 25 * 1024 * 1024 else { return nil }
+        return count
+    }
+
     /// Returns the tagged completion status for a response line, if present.
     public static func completionStatus(in line: String, tag: String) -> Completion? {
         let fields = line.split(whereSeparator: \.isWhitespace)
