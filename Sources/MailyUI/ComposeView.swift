@@ -71,7 +71,7 @@ public struct ComposeView: View {
                         Text(statusMessage ?? accountStatusText)
                     }
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(statusMessage == nil ? MailyPalette.slate : MailyPalette.cobalt)
+                    .foregroundStyle(statusMessage == nil ? MailyPalette.slate : MailyPalette.vermilion)
                     .padding(.vertical, 16)
                 }
                 .padding(.horizontal, 22)
@@ -83,6 +83,9 @@ public struct ComposeView: View {
         .preferredColorScheme(.light)
         .task {
             restoreConnectionStates()
+            if selectedAccount == .iCloud && !isICloudConnected && isGmailConnected {
+                selectedAccount = .gmail
+            }
             restoreDraft()
         }
         .onChange(of: recipient) { _, _ in persistDraft() }
