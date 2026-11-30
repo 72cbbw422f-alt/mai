@@ -1,0 +1,74 @@
+import Foundation
+
+/// A line-oriented transport. Implementations must provide an encrypted,
+/// certificate-validated connection before returning from connect().
+public protocol ICloudIMAPLineTransport: Sendable {
+    func connect(host: String, port: Int) async throws
+    func send(_ data: String) async throws
+    func readLine() async throws -> String
+    func close() async
+}
+
+/// Authenticates to iCloud Mail and selects INBOX using tagged IMAP commands.
+/// The transport is injected so protocol behavior can be tested without
+/// credentials or a live mailbox.
+public struct ICloudIMAPClient: Sendable {
+    private let transport: any ICloudIMAPLineTransport
+
+    public init(transport: any ICloudIMAPLineTransport) {
+        self.transport = transport
+    }
+
+    public func authenticate(configuration: ICloudMailConfiguration, appPassword: String) async throws {
+        guard !appPassword.isEmpty else { throw ICloudIMAPError.authenticationRejected }
+        do {
+            try await transport.connect(
+                host: ICloudMailConfiguration.imapHost,
+                port: ICloudMailConfiguration.imapPort
+            )
+            let greeting = try await transport.readLine()
+            guard greeting.uppercased().hasPrefix("* OK") else {
+                throw ICloudIMAPError.malformedResponse
+            }
+
+            try await execute(.capability, tag: "M001")
+            try await execute(.login(username: configuration.username, password: appPassword), tag: "M002")
+            try await execute(.selectInbox, tag: "M003")
+        } catch {
+            await transport.close()
+            throw error
+        }
+    }
+
+    public func disconnect() async {
+        do {
+            try await execute(.logout, tag: "M004")
+        } catch {
+            // Closing the encrypted transport is still required if LOGOUT fails.
+        }
+        await transport.close()
+    }
+
+    private func execute(_ command: ICloudIMAPProtocol.Command, tag: String) async throws {
+        let wireCommand = try ICloudIMAPProtocol.encode(command, tag: tag)
+        try await transport.send(wireCommand)
+
+        while true {
+            let line = try await transport.readLine()
+            guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: tag) else {
+                continue
+            }
+            switch completion {
+            case .ok:
+                return
+            case .no:
+                if case .login = command {
+                    throw ICloudIMAPError.authenticationRejected
+                }
+                throw ICloudIMAPError.serverRejectedCommand
+            case .bad:
+                throw ICloudIMAPError.serverRejectedCommand
+            }
+        }
+    }
+}
