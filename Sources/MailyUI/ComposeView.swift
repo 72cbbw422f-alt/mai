@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Compose view with real Gmail delivery. iCloud remains unavailable until its provider is implemented.
+/// Compose view with provider-backed Gmail and iCloud delivery.
 public struct ComposeView: View {
     public let onClose: () -> Void
+    public let iCloudEmailAddress: String?
 
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
@@ -12,6 +13,7 @@ public struct ComposeView: View {
     @State private var bodyText = ""
     @State private var selectedAccount: MailAccount = .iCloud
     @State private var isGmailConnected = false
+    @State private var isICloudConnected = false
     @State private var isSending = false
     @State private var statusMessage: String?
     @FocusState private var focusedField: Field?
@@ -22,7 +24,8 @@ public struct ComposeView: View {
         case body
     }
 
-    public init(onClose: @escaping () -> Void) {
+    public init(iCloudEmailAddress: String? = nil, onClose: @escaping () -> Void) {
+        self.iCloudEmailAddress = iCloudEmailAddress
         self.onClose = onClose
     }
 
@@ -70,7 +73,7 @@ public struct ComposeView: View {
         }
         .background(MailyPalette.paper)
         .preferredColorScheme(.light)
-        .task { restoreGmailState() }
+        .task { restoreConnectionStates() }
     }
 
     private var header: some View {
@@ -157,8 +160,7 @@ public struct ComposeView: View {
     }
 
     private var canSend: Bool {
-        selectedAccount == .gmail &&
-        isGmailConnected &&
+        (selectedAccount == .gmail ? isGmailConnected : isICloudConnected) &&
         !isSending &&
         !parsedRecipients.isEmpty &&
         parsedRecipients.allSatisfy { $0.email.map(MailAddress.isValidEmailAddress) == true } &&
@@ -167,7 +169,8 @@ public struct ComposeView: View {
 
     private var accountStatusText: String {
         if selectedAccount == .iCloud {
-            return "iCloud sending is not available yet. Choose Gmail to send."
+            if iCloudEmailAddress?.isEmpty != false { return "Add your iCloud address in More → Accounts." }
+            return isICloudConnected ? "Sending from \\(iCloudEmailAddress ?? "iCloud")" : "Save an iCloud app-specific password in More → Accounts."
         }
         if !isGmailConnected {
             return "Connect Gmail in More → Accounts before sending."
@@ -209,28 +212,46 @@ public struct ComposeView: View {
         }
     }
 
-    private func restoreGmailState() {
+    private func restoreConnectionStates() {
         isGmailConnected = GmailCredentialManager().hasCredentials() && !gmailConnectedEmail.isEmpty
+        let hasAddress = iCloudEmailAddress.flatMap { try? ICloudMailConfiguration(emailAddress: $0) } != nil
+        let hasPassword = (try? KeychainMailCredentialStore().read(for: .iCloud, kind: .appPassword))?.isEmpty == false
+        isICloudConnected = hasAddress && hasPassword
     }
 
     @MainActor
     private func send() async {
-        guard canSend,
-              let redirect = URL(string: gmailRedirectURI),
-              redirect.scheme != nil else { return }
+        guard canSend else { return }
+        if selectedAccount == .gmail {
+            guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil else { return }
+        }
         isSending = true
         statusMessage = nil
         defer { isSending = false }
 
         do {
-            let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
             let outgoing = MailOutgoingMessage(
-                account: .gmail,
+                account: selectedAccount,
                 to: parsedRecipients,
                 subject: subject.trimmingCharacters(in: .whitespacesAndNewlines),
                 body: bodyText
             )
-            try await GmailProvider(configuration: configuration).send(outgoing)
+            switch selectedAccount {
+            case .gmail:
+                guard let redirect = URL(string: gmailRedirectURI) else { throw MailProviderError.invalidAccount }
+                let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+                try await GmailProvider(configuration: configuration).send(outgoing)
+            case .iCloud:
+                guard let address = iCloudEmailAddress,
+                      let configuration = try? ICloudMailConfiguration(emailAddress: address) else {
+                    throw MailProviderError.invalidAccount
+                }
+                let provider = ICloudProvider(
+                    configuration: configuration,
+                    makeSMTPTransport: { ICloudSMTPStreamTransport() }
+                )
+                try await provider.send(outgoing)
+            }
             onClose()
         } catch {
             statusMessage = "Could not send: \(error.localizedDescription)"
