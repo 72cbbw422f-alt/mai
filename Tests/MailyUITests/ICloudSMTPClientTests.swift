@@ -104,6 +104,42 @@ final class ICloudSMTPClientTests: XCTestCase {
         }
         XCTAssertNil(transport.snapshot().host)
     }
+
+    func testAllowsCCOnlyMessage() async throws {
+        let transport = MockICloudSMTPTransport(lines: [
+            "220 smtp.mail.me.com ready",
+            "250 smtp.mail.me.com",
+            "220 Begin TLS",
+            "250 smtp.mail.me.com",
+            "334 VXNlcm5hbWU6",
+            "334 UGFzc3dvcmQ6",
+            "235 Authentication successful",
+            "250 Sender OK",
+            "250 Recipient OK",
+            "354 Send data",
+            "250 Message accepted",
+            "221 Bye"
+        ])
+        let config = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        let message = MailOutgoingMessage(
+            account: .iCloud,
+            to: [],
+            cc: [MailAddress(name: "Copy", email: "copy@example.com")],
+            subject: "CC only",
+            body: "A copy"
+        )
+
+        try await ICloudSMTPClient(transport: transport).send(
+            configuration: config,
+            appPassword: "app-password",
+            message: message
+        )
+
+        let snapshot = transport.snapshot()
+        XCTAssertTrue(snapshot.sent.contains { $0.contains("RCPT TO:<copy@example.com>") })
+        XCTAssertTrue(snapshot.sent.contains { $0.contains("Cc: Copy <copy@example.com>") })
+    }
+
 }
 
 private final class MockICloudSMTPTransport: ICloudSMTPLineTransport, @unchecked Sendable {
