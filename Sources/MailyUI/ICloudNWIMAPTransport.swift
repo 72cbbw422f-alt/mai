@@ -8,6 +8,8 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
     private var connection: NWConnection?
     private var connectContinuation: CheckedContinuation<Void, Error>?
     private var lineContinuation: CheckedContinuation<String, Error>?
+    private var bytesContinuation: CheckedContinuation<Data, Error>?
+    private var requestedByteCount: Int?
     private var receiveBuffer = Data()
     private var isReceiving = false
 
@@ -69,6 +71,25 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
         }
     }
 
+    public func readBytes(count: Int) async throws -> Data {
+        guard count >= 0, count <= 25 * 1024 * 1024,
+              lineContinuation == nil, bytesContinuation == nil else {
+            throw ICloudIMAPError.connectionFailed
+        }
+        if count == 0 { return Data() }
+        if receiveBuffer.count >= count {
+            let result = Data(receiveBuffer.prefix(count))
+            receiveBuffer.removeFirst(count)
+            return result
+        }
+        guard let connection else { throw ICloudIMAPError.connectionFailed }
+        return try await withCheckedThrowingContinuation { continuation in
+            bytesContinuation = continuation
+            requestedByteCount = count
+            receiveMore(from: connection)
+        }
+    }
+
     public func close() async {
         connection?.stateUpdateHandler = nil
         connection?.cancel()
@@ -80,6 +101,11 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
         }
         if let continuation = lineContinuation {
             lineContinuation = nil
+            continuation.resume(throwing: ICloudIMAPError.connectionFailed)
+        }
+        if let continuation = bytesContinuation {
+            bytesContinuation = nil
+            requestedByteCount = nil
             continuation.resume(throwing: ICloudIMAPError.connectionFailed)
         }
         receiveBuffer.removeAll(keepingCapacity: false)
@@ -101,6 +127,11 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
                 lineContinuation = nil
                 continuation.resume(throwing: error)
             }
+            if let continuation = bytesContinuation {
+                bytesContinuation = nil
+                requestedByteCount = nil
+                continuation.resume(throwing: error)
+            }
         case .cancelled:
             if let continuation = connectContinuation {
                 connectContinuation = nil
@@ -108,6 +139,11 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
             }
             if let continuation = lineContinuation {
                 lineContinuation = nil
+                continuation.resume(throwing: ICloudIMAPError.connectionFailed)
+            }
+            if let continuation = bytesContinuation {
+                bytesContinuation = nil
+                requestedByteCount = nil
                 continuation.resume(throwing: ICloudIMAPError.connectionFailed)
             }
         default:
@@ -139,6 +175,16 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
             receiveBuffer.append(data)
         }
 
+        if let requestedByteCount, receiveBuffer.count >= requestedByteCount,
+           let continuation = bytesContinuation {
+            let result = Data(receiveBuffer.prefix(requestedByteCount))
+            receiveBuffer.removeFirst(requestedByteCount)
+            bytesContinuation = nil
+            self.requestedByteCount = nil
+            continuation.resume(returning: result)
+            return
+        }
+
         if let line = takeBufferedLine() {
             if let continuation = lineContinuation {
                 lineContinuation = nil
@@ -163,7 +209,7 @@ public actor ICloudNWIMAPTransport: ICloudIMAPLineTransport {
             return
         }
 
-        if lineContinuation != nil {
+        if lineContinuation != nil || bytesContinuation != nil {
             receiveMore(from: connection)
         }
     }
