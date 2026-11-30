@@ -45,7 +45,7 @@ final class ICloudIMAPClientTests: XCTestCase {
         XCTAssertTrue(snapshot.sent.contains("M005 UID SEARCH ALL\r\n"))
     }
 
-    func testFetchesMessageBodyAsExactLiteralBytes() async throws {
+    func testFetchesMessageHeadersAndBodyAsExactLiteralBytes() async throws {
         let payload = Data("Hello\r\nworld – åäö".utf8)
         let transport = FakeIMAPTransport(lines: [
             "* OK iCloud Mail ready",
@@ -53,18 +53,20 @@ final class ICloudIMAPClientTests: XCTestCase {
             "M001 OK capability complete",
             "M002 OK login complete",
             "M003 OK inbox selected",
-            "* 4 FETCH (UID 4 BODY[TEXT] {\(payload.count)}",
+            "* 4 FETCH (UID 4 BODY[HEADER] {24}",
+            "BODY[TEXT] {\(payload.count)}",
             ")",
             "M006 OK fetch complete"
-        ], literals: [payload])
+        ], literals: [Data("Subject: Hello\\r\\n\\r\\n".utf8), payload])
         let client = ICloudIMAPClient(transport: transport)
         let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
         try await client.authenticate(configuration: configuration, appPassword: "app-password")
 
-        let body = try await client.fetchMessageBody(uid: "4")
-        XCTAssertEqual(body, payload)
+        let parts = try await client.fetchMessageParts(uid: "4")
+        XCTAssertEqual(parts.headers, Data("Subject: Hello\\r\\n\\r\\n".utf8))
+        XCTAssertEqual(parts.body, payload)
         let snapshot = await transport.snapshot()
-        XCTAssertTrue(snapshot.sent.contains("M006 UID FETCH 4 (UID ENVELOPE BODY.PEEK[TEXT])\r\n"))
+        XCTAssertTrue(snapshot.sent.contains("M006 UID FETCH 4 (UID ENVELOPE BODY.PEEK[HEADER] BODY.PEEK[TEXT])\r\n"))
     }
 
     func testRejectedLoginIsReportedAsAuthenticationFailureAndClosesTransport() async throws {
