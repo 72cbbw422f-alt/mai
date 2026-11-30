@@ -16,7 +16,8 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
     public func connect(host: String, port: Int) async throws {
         try await perform {
             guard self.input == nil, self.output == nil,
-                  (1...65_535).contains(port) else {
+                  host == ICloudMailConfiguration.smtpHost,
+                  port == ICloudMailConfiguration.smtpPort else {
                 throw ICloudSMTPError.connectionFailed
             }
             var readStream: Unmanaged<CFReadStream>?
@@ -27,12 +28,16 @@ public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecke
             let output = writeStream.takeRetainedValue() as OutputStream
             input.open()
             output.open()
-            guard input.streamStatus != .error, output.streamStatus != .error else {
+            do {
+                guard input.streamStatus != .error, output.streamStatus != .error else {
+                    throw ICloudSMTPError.connectionFailed
+                }
+                try Self.configureSocketTimeouts(input: input)
+            } catch {
                 input.close()
                 output.close()
-                throw ICloudSMTPError.connectionFailed
+                throw error
             }
-            try Self.configureSocketTimeouts(input: input)
             self.input = input
             self.output = output
             self.receiveBuffer.removeAll(keepingCapacity: true)
