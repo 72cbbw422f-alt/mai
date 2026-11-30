@@ -150,12 +150,12 @@ public struct InboxView: View {
             .sheet(item: $selectedConversation) { conversation in
                 ConversationDetailView(
                     conversation: conversation,
-                    replyDraftToOpen: replyDraftModeToOpen,
                     identity: accountIdentities[conversation.account].flatMap { address in
                         MailAddress.isValidEmailAddress(address)
                             ? MailAccountIdentity(account: conversation.account, emailAddress: address)
                             : nil
                     },
+                    replyDraftToOpen: replyDraftModeToOpen,
                     onClose: {
                         selectedConversation = nil
                         replyDraftModeToOpen = nil
