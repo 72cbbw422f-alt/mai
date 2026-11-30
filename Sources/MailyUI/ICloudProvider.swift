@@ -102,6 +102,33 @@ public struct ICloudProvider: MailProvider {
         return ICloudInboxDelta(changedMessages: messages, removedMessageIDs: removedIDs, messageFlags: messageFlags)
     }
 
+    /// Applies supported read/star changes to the iCloud mailbox on the server.
+    public func perform(_ action: MailSwipeAction, on message: MailMessage) async throws {
+        guard message.account == .iCloud, let uid = message.providerMessageID, !uid.isEmpty else { throw MailProviderError.invalidMessage }
+        let flag: ICloudStoreFlag
+        let enabled: Bool
+        switch action {
+        case .toggleRead:
+            flag = .seen
+            enabled = message.isUnread
+        case .star:
+            flag = .flagged
+            enabled = !message.isFlagged
+        default:
+            throw MailProviderError.unsupportedOperation
+        }
+        guard let password = try credentialStore.read(for: .iCloud, kind: .appPassword), !password.isEmpty else { throw MailProviderError.authorizationRequired }
+        let client = ICloudIMAPClient(transport: makeTransport())
+        try await client.authenticate(configuration: configuration, appPassword: password)
+        do {
+            try await client.setFlag(uid: uid, flag: flag, enabled: enabled)
+            await client.disconnect()
+        } catch {
+            await client.disconnect()
+            throw error
+        }
+    }
+
     public func send(_ message: MailOutgoingMessage) async throws {
         throw MailProviderError.unsupportedOperation
     }
