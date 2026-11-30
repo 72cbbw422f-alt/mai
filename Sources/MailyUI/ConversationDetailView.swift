@@ -5,13 +5,15 @@ public struct ConversationDetailView: View {
     public let conversation: MailConversation
     public let onClose: () -> Void
     public let identity: MailAccountIdentity?
+    public let replyDraftToOpen: MailReplyMode?
     @State private var expandedMessageIDs: Set<UUID>
     @State private var replyDraft: MailReplyDraft?
     @State private var isReplyPresented = false
 
-    public init(conversation: MailConversation, identity: MailAccountIdentity? = nil, onClose: @escaping () -> Void) {
+    public init(conversation: MailConversation, identity: MailAccountIdentity? = nil, replyDraftToOpen: MailReplyMode? = nil, onClose: @escaping () -> Void) {
         self.conversation = conversation
         self.identity = identity
+        self.replyDraftToOpen = replyDraftToOpen
         self.onClose = onClose
         _expandedMessageIDs = State(initialValue: Set(conversation.messages.first.map { [$0.id] } ?? []))
     }
@@ -132,6 +134,12 @@ public struct ConversationDetailView: View {
                 ConversationReplyComposer(draft: replyDraft, identity: identity, onClose: { isReplyPresented = false })
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+            }
+        }
+        .onAppear {
+            if let mode = replyDraftToOpen {
+                replyDraft = MailReplyDraft(conversation: conversation, mode: mode, identity: identity)
+                isReplyPresented = true
             }
         }
         .preferredColorScheme(.light)
