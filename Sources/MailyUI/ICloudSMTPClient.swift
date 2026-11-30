@@ -38,7 +38,8 @@ public struct ICloudSMTPClient: Sendable {
                       && !email.contains(where: \.isNewline)
                       && !address.name.contains(where: \.isNewline)
               }),
-              !message.subject.contains(where: \.isNewline) else {
+              !message.subject.contains(where: \.isNewline),
+              Self.isSafeMessageID(message.inReplyToMessageID) else {
             throw ICloudSMTPError.invalidMessage
         }
 
@@ -113,8 +114,18 @@ public struct ICloudSMTPClient: Sendable {
         }
     }
 
+    private static func isSafeMessageID(_ value: String?) -> Bool {
+        guard let value else { return true }
+        guard value.first == "<", value.last == ">",
+              !value.contains(where: \.isWhitespace),
+              !value.contains(where: \.isNewline) else { return false }
+        let identifier = value.dropFirst().dropLast()
+        return identifier.contains("@") && !identifier.contains("<") && !identifier.contains(">")
+    }
+
     private static func makeMIMEMessage(_ message: MailOutgoingMessage, from sender: String) throws -> String {
         guard !message.subject.contains(where: \.isNewline),
+              isSafeMessageID(message.inReplyToMessageID),
               (message.to + message.cc).allSatisfy({ address in
                   guard let email = address.email else { return false }
                   return MailAddress.isValidEmailAddress(email)
@@ -147,6 +158,10 @@ public struct ICloudSMTPClient: Sendable {
         }
         if !message.cc.isEmpty {
             headers.insert("Cc: \(message.cc.map(format).joined(separator: ", "))", at: message.to.isEmpty ? 0 : 1)
+        }
+        if let messageID = message.inReplyToMessageID {
+            headers.append("In-Reply-To: \(messageID)")
+            headers.append("References: \(messageID)")
         }
         let encodedBody = Data(message.body.utf8).base64EncodedString()
         let wrappedBody = encodedBody
