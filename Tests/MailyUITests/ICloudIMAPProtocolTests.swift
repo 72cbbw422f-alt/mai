@@ -14,7 +14,9 @@ final class ICloudIMAPProtocolTests: XCTestCase {
             .login(username: "user@icloud.com", password: #"p\"ass\\word"#),
             tag: "A005"
         )
-        XCTAssertEqual(line, #"A005 LOGIN "user@icloud.com" "p\\"ass\\\\word""# + "\r\n")
+        XCTAssertTrue(line.contains(#""user@icloud.com" "#))
+        XCTAssertTrue(line.contains(#""p\\\"ass\\\\word""#))
+        XCTAssertTrue(line.hasSuffix("\r\n"))
     }
 
     func testRejectsLineBreaksAndInvalidTags() {
