@@ -61,6 +61,21 @@ public struct ICloudIMAPClient: Sendable {
         }
     }
 
+    /// Fetches server-side read and flag state for all messages in INBOX.
+    public func fetchInboxFlags() async throws -> [ICloudMessageFlags] {
+        let wireCommand = try ICloudIMAPProtocol.encode(.uidFetchFlagsAll, tag: "M007")
+        try await transport.send(wireCommand)
+        var results: [ICloudMessageFlags] = []
+        while true {
+            let line = try await transport.readLine()
+            if let result = ICloudIMAPProtocol.flagResult(in: line) { results.append(result) }
+            guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: "M007") else { continue }
+            switch completion {
+            case .ok: return results
+            case .no, .bad: throw ICloudIMAPError.serverRejectedCommand
+            }
+        }
+    }
     /// Fetches RFC 5322 headers and text section as exact IMAP literals.
     public func fetchMessageParts(uid: String) async throws -> (headers: Data, body: Data) {
         let wireCommand = try ICloudIMAPProtocol.encode(.uidFetchEnvelopeAndBody(uid: uid), tag: "M006")
