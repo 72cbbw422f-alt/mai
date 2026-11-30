@@ -40,8 +40,8 @@ final class ICloudIMAPProtocolTests: XCTestCase {
     }
 
     func testEncodesServerFlagUpdatesSafely() throws {
-        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidStoreFlag(uid: "42", flag: .seen, enabled: true), tag: "A009"), "A009 UID STORE 42 +FLAGS.SILENT (\\\\Seen)\r\n")
-        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidStoreFlag(uid: "42", flag: .flagged, enabled: false), tag: "A010"), "A010 UID STORE 42 -FLAGS.SILENT (\\\\Flagged)\r\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidStoreFlag(uid: "42", flag: .seen, enabled: true), tag: "A009"), "A009 UID STORE 42 +FLAGS.SILENT (\\Seen)\r\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidStoreFlag(uid: "42", flag: .flagged, enabled: false), tag: "A010"), "A010 UID STORE 42 -FLAGS.SILENT (\\Flagged)\r\n")
         XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.uidStoreFlag(uid: "42; LOGOUT", flag: .seen, enabled: true), tag: "A011"))
     }
 
