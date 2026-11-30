@@ -1,0 +1,123 @@
+import Foundation
+import CFNetwork
+
+/// SMTP socket transport backed by CFStream so STARTTLS can be enabled on
+/// the already-open TCP socket after the server accepts the STARTTLS command.
+public final class ICloudSMTPStreamTransport: ICloudSMTPLineTransport, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "app.maily.smtp.stream")
+    private var input: InputStream?
+    private var output: OutputStream?
+    private var receiveBuffer = Data()
+    private var tlsEnabled = false
+
+    public init() {}
+
+    public func connect(host: String, port: Int) async throws {
+        try await perform {
+            guard self.input == nil, self.output == nil,
+                  (1...UInt16.max).contains(port) else {
+                throw ICloudSMTPError.connectionFailed
+            }
+            var readStream: Unmanaged<CFReadStream>?
+            var writeStream: Unmanaged<CFWriteStream>?
+            CFStreamCreatePairWithSocketToHost(kCFAllocatorDefault, host as CFString, UInt32(port), &readStream, &writeStream)
+            guard let readStream, let writeStream else { throw ICloudSMTPError.connectionFailed }
+            let input = readStream.takeRetainedValue() as InputStream
+            let output = writeStream.takeRetainedValue() as OutputStream
+            input.open()
+            output.open()
+            guard input.streamStatus != .error, output.streamStatus != .error else {
+                input.close()
+                output.close()
+                throw ICloudSMTPError.connectionFailed
+            }
+            self.input = input
+            self.output = output
+            self.receiveBuffer.removeAll(keepingCapacity: true)
+        }
+    }
+
+    public func startTLS() async throws {
+        try await perform {
+            guard let input = self.input, let output = self.output, !self.tlsEnabled else {
+                throw ICloudSMTPError.transportSecurityFailure
+            }
+            let settings: [String: Any] = [
+                kCFStreamSSLPeerName as String: "smtp.mail.me.com",
+                kCFStreamSSLValidatesCertificateChain as String: true,
+                kCFStreamSSLAllowsExpiredCertificates as String: false,
+                kCFStreamSSLAllowsExpiredRoots as String: false
+            ]
+            let cfSettings = settings as CFDictionary
+            guard CFReadStreamSetProperty(input as CFReadStream, kCFStreamPropertySSLSettings, cfSettings),
+                  CFWriteStreamSetProperty(output as CFWriteStream, kCFStreamPropertySSLSettings, cfSettings) else {
+                throw ICloudSMTPError.transportSecurityFailure
+            }
+            self.tlsEnabled = true
+        }
+    }
+
+    public func send(_ data: String) async throws {
+        guard let bytes = data.data(using: .utf8) else { throw ICloudSMTPError.connectionFailed }
+        try await perform {
+            guard let output = self.output else { throw ICloudSMTPError.connectionFailed }
+            try Self.writeAll(bytes, to: output)
+        }
+    }
+
+    public func readLine() async throws -> String {
+        try await perform {
+            guard let input = self.input else { throw ICloudSMTPError.connectionFailed }
+            while true {
+                if let newline = self.receiveBuffer.firstIndex(of: 0x0A) {
+                    let lineData = self.receiveBuffer[..<newline]
+                    self.receiveBuffer.removeSubrange(...newline)
+                    let content = lineData.last == 0x0D ? lineData.dropLast() : lineData[...]
+                    guard let line = String(data: Data(content), encoding: .utf8) else {
+                        throw ICloudSMTPError.malformedResponse
+                    }
+                    return line
+                }
+                var bytes = [UInt8](repeating: 0, count: 4096)
+                let count = input.read(&bytes, maxLength: bytes.count)
+                guard count > 0 else { throw ICloudSMTPError.connectionFailed }
+                self.receiveBuffer.append(contentsOf: bytes.prefix(count))
+                guard self.receiveBuffer.count <= 1024 * 1024 else {
+                    throw ICloudSMTPError.malformedResponse
+                }
+            }
+        }
+    }
+
+    public func close() async {
+        await perform {
+            self.input?.close()
+            self.output?.close()
+            self.input = nil
+            self.output = nil
+            self.receiveBuffer.removeAll(keepingCapacity: false)
+            self.tlsEnabled = false
+        }
+    }
+
+    private func perform<T: Sendable>(_ operation: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                do { continuation.resume(returning: try operation()) }
+                catch { continuation.resume(throwing: error) }
+            }
+        }
+    }
+
+    private static func writeAll(_ data: Data, to stream: OutputStream) throws {
+        try data.withUnsafeBytes { rawBuffer in
+            guard let baseAddress = rawBuffer.bindMemory(to: UInt8.self).baseAddress else { return }
+            var offset = 0
+            while offset < data.count {
+                let written = stream.write(baseAddress.advanced(by: offset), maxLength: data.count - offset)
+                guard written > 0 else { throw ICloudSMTPError.connectionFailed }
+                offset += written
+            }
+        }
+    }
+}
