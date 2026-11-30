@@ -334,4 +334,15 @@ final class MailMessageTests: XCTestCase {
     func testSearchDoesNotMatchUnrelatedText() {
         XCTAssertFalse(makeMessage().matches(searchQuery: "airport"))
     }
+    func testApplyingICloudFlagsUpdatesOnlyServerOwnedState() {
+        var message = MailMessage(providerMessageID: "42", sender: "Sender", subject: "Hello", preview: "Preview", timeLabel: "", account: .iCloud, initials: "S", isUnread: true, isFlagged: false, isVIP: true, needsReply: true, category: "Inbox")
+        let other = MailMessage(providerMessageID: "7", sender: "Gmail", subject: "Other", preview: "Preview", timeLabel: "", account: .gmail, initials: "G", isUnread: true, category: "Inbox")
+        let updated = MailMessage.applyingICloudFlags(existing: [message, other], flags: [ICloudMessageFlags(uid: "42", isUnread: false, isFlagged: true)])
+        XCTAssertFalse(updated[0].isUnread)
+        XCTAssertTrue(updated[0].isFlagged)
+        XCTAssertTrue(updated[0].isVIP)
+        XCTAssertTrue(updated[0].needsReply)
+        XCTAssertEqual(updated[1], other)
+    }
+
 }
