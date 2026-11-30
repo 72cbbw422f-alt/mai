@@ -61,6 +61,34 @@ public struct ICloudIMAPClient: Sendable {
         }
     }
 
+    /// Fetches the RFC 5322 text section for one UID, preserving literal bytes exactly.
+    /// The caller is responsible for MIME decoding after this transport-level read.
+    public func fetchMessageBody(uid: String) async throws -> Data {
+        let wireCommand = try ICloudIMAPProtocol.encode(.uidFetchEnvelopeAndBody(uid: uid), tag: "M006")
+        try await transport.send(wireCommand)
+        var body = Data()
+        var receivedLiteral = false
+        while true {
+            let line = try await transport.readLine()
+            if let byteCount = ICloudIMAPProtocol.literalByteCount(in: line) {
+                let literal = try await transport.readBytes(count: byteCount)
+                if !receivedLiteral {
+                    body = literal
+                    receivedLiteral = true
+                }
+            }
+            guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: "M006") else {
+                continue
+            }
+            switch completion {
+            case .ok:
+                guard receivedLiteral else { throw ICloudIMAPError.malformedResponse }
+                return body
+            case .no, .bad: throw ICloudIMAPError.serverRejectedCommand
+            }
+        }
+    }
+
     public func disconnect() async {
         do {
             try await execute(.logout, tag: "M004")
