@@ -516,7 +516,7 @@ public struct InboxView: View {
             }
             return
         }
-        if message.account == .iCloud, message.providerMessageID != nil, action == .toggleRead || action == .star {
+        if message.account == .iCloud, message.providerMessageID != nil, (action == .toggleRead || action == .star) {
             guard let email = accountIdentities[.iCloud], let configuration = try? ICloudMailConfiguration(emailAddress: email) else {
                 iCloudSyncMessage = "Set your iCloud email in account settings first"
                 return
