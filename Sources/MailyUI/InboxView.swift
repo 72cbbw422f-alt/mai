@@ -5,6 +5,7 @@ public struct InboxView: View {
     @State private var messages = Self.previewMessages
     @State private var selectedMessage: MailMessage?
     @State private var selectedConversation: MailConversation?
+    @State private var replyDraftModeToOpen: MailReplyMode?
     @State private var undoMessage: MailMessage?
     @State private var undoIndex: Int?
     @State private var undoTitle = "Message moved"
@@ -123,12 +124,13 @@ public struct InboxView: View {
         .sheet(item: $selectedConversation) { conversation in
             ConversationDetailView(
                 conversation: conversation,
+                replyDraftToOpen: replyDraftModeToOpen,
                 identity: accountIdentities[conversation.account].flatMap { address in
                     MailAddress.isValidEmailAddress(address)
                         ? MailAccountIdentity(account: conversation.account, emailAddress: address)
                         : nil
                 },
-                onClose: { selectedConversation = nil }
+                onClose: { selectedConversation = nil; replyDraftModeToOpen = nil }
             )
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
@@ -141,8 +143,9 @@ public struct InboxView: View {
         .sheet(isPresented: $isDraftsPresented) {
             DraftsView(
                 messages: messages,
-                onOpenConversation: { conversation in
+                onOpenConversation: { conversation, mode in
                     isDraftsPresented = false
+                    replyDraftModeToOpen = mode
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                         selectedConversation = conversation
                     }
