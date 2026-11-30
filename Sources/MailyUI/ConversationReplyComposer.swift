@@ -133,7 +133,7 @@ public struct ConversationReplyComposer: View {
             .background(MailyPalette.porcelain)
 
             HStack(spacing: 12) {
-                Button(action: onClose) {
+                Button(action: discardDraft) {
                     Label("Discard", systemImage: "trash")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(MailyPalette.ink)
@@ -222,6 +222,7 @@ public struct ConversationReplyComposer: View {
                 let provider = ICloudProvider(configuration: configuration, makeSMTPTransport: { ICloudSMTPStreamTransport() })
                 try await provider.send(outgoing)
             }
+            removeSavedDraft()
             onClose()
         } catch {
             statusMessage = "Could not send: \(error.localizedDescription)"
