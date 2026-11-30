@@ -31,7 +31,7 @@ public struct ICloudSMTPClient: Sendable {
     ) async throws {
         guard !appPassword.isEmpty,
               message.account == .iCloud,
-              !message.to.isEmpty,
+              message.hasRecipients,
               (message.to + message.cc).allSatisfy({ address in
                   guard let email = address.email else { return false }
                   return MailAddress.isValidEmailAddress(email)
