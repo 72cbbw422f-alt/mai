@@ -3,7 +3,7 @@ import SwiftUI
 /// Local drafts collected from the new-message and conversation-reply composers.
 public struct DraftsView: View {
     public let messages: [MailMessage]
-    public let onOpenConversation: (MailConversation) -> Void
+    public let onOpenConversation: (MailConversation, MailReplyMode) -> Void
     public let onCompose: () -> Void
     public let onClose: () -> Void
 
@@ -122,7 +122,7 @@ public struct DraftsView: View {
                             title: entry.draft.body.isEmpty ? entry.mode.title : String(entry.draft.body.prefix(72)),
                             subtitle: "\(entry.account.title) · \(entry.mode.title) · \(entry.draft.recipients.map { $0.email ?? $0.name }.joined(separator: ", "))",
                             onOpen: {
-                                if let conversation { onOpenConversation(conversation) }
+                                if let conversation { onOpenConversation(conversation, entry.mode) }
                             },
                             onDelete: { removeReplyDraft(entry.id) },
                             unavailable: conversation == nil
