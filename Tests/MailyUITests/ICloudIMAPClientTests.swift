@@ -63,7 +63,7 @@ final class ICloudIMAPClientTests: XCTestCase {
         try await client.authenticate(configuration: configuration, appPassword: "app-password")
 
         let parts = try await client.fetchMessageParts(uid: "4")
-        XCTAssertEqual(parts.headers, Data("Subject: Hello\\r\\n\\r\\n".utf8))
+        XCTAssertEqual(parts.headers, Data("Subject: Hello\r\n\r\n".utf8))
         XCTAssertEqual(parts.body, payload)
         let snapshot = await transport.snapshot()
         XCTAssertTrue(snapshot.sent.contains("M006 UID FETCH 4 (UID ENVELOPE BODY.PEEK[HEADER] BODY.PEEK[TEXT])\r\n"))
