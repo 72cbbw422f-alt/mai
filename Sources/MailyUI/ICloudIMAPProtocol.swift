@@ -39,6 +39,20 @@ public enum ICloudIMAPProtocol {
         return "\(tag) \(line)\r\n"
     }
 
+    /// Extracts the UID numbers from an untagged SEARCH response.
+    /// A response with no matches is represented by an empty array.
+    public static func searchResults(in line: String) -> [String]? {
+        let fields = line.split(whereSeparator: \\.isWhitespace)
+        guard fields.count >= 2, fields[0] == "*", fields[1].uppercased() == "SEARCH" else {
+            return nil
+        }
+        let values = fields.dropFirst(2)
+        guard values.allSatisfy({ value in
+            !value.isEmpty && value.unicodeScalars.allSatisfy { (48...57).contains(Int($0.value)) }
+        }) else { return nil }
+        return values.map(String.init)
+    }
+
     /// Returns the tagged completion status for a response line, if present.
     public static func completionStatus(in line: String, tag: String) -> Completion? {
         let fields = line.split(whereSeparator: \.isWhitespace)
