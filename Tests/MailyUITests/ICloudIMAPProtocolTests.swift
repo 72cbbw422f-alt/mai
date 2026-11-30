@@ -1,0 +1,33 @@
+import XCTest
+@testable import MailyUI
+
+final class ICloudIMAPProtocolTests: XCTestCase {
+    func testEncodesBasicCommandsWithTaggedCRLF() throws {
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.capability, tag: "A001"), "A001 CAPABILITY\r\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.selectInbox, tag: "A002"), "A002 SELECT INBOX\r\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.uidSearchAll, tag: "A003"), "A003 UID SEARCH ALL\r\n")
+        XCTAssertEqual(try ICloudIMAPProtocol.encode(.logout, tag: "A004"), "A004 LOGOUT\r\n")
+    }
+
+    func testQuotesAndEscapesLoginCredentials() throws {
+        let line = try ICloudIMAPProtocol.encode(
+            .login(username: "user@icloud.com", password: #"p\"ass\\word"#),
+            tag: "A005"
+        )
+        XCTAssertEqual(line, #"A005 LOGIN "user@icloud.com" "p\\"ass\\\\word""# + "\r\n")
+    }
+
+    func testRejectsLineBreaksAndInvalidTags() {
+        XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.login(username: "user", password: "pass\r\nA999 LOGOUT"), tag: "A006"))
+        XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.capability, tag: "A001\r\nLOGOUT"))
+        XCTAssertThrowsError(try ICloudIMAPProtocol.encode(.uidFetchEnvelopeAndBody(uid: "1; LOGOUT"), tag: "A007"))
+    }
+
+    func testRecognizesOnlyMatchingTaggedCompletion() {
+        XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A001 OK LOGIN completed", tag: "A001"), .ok)
+        XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A002 NO authentication failed", tag: "A002"), .no)
+        XCTAssertEqual(ICloudIMAPProtocol.completionStatus(in: "A003 BAD invalid command", tag: "A003"), .bad)
+        XCTAssertNil(ICloudIMAPProtocol.completionStatus(in: "* OK server ready", tag: "A001"))
+        XCTAssertNil(ICloudIMAPProtocol.completionStatus(in: "A009 OK unrelated", tag: "A001"))
+    }
+}
