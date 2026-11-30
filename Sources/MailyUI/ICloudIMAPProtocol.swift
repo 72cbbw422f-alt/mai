@@ -58,13 +58,13 @@ public enum ICloudIMAPProtocol {
 
     /// Parses one untagged FETCH response containing UID and FLAGS.
     public static func flagResult(in line: String) -> ICloudMessageFlags? {
-        let pattern = #"^\\*\\s+\\d+\\s+FETCH\\s+\\(.*?UID\\s+(\\d+).*?FLAGS\\s+\\(([^)]*)\\)"#
+        let pattern = #"^\*\s+\d+\s+FETCH\s+\(.*?UID\s+(\d+).*?FLAGS\s+\(([^)]*)\)"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
               let uidRange = Range(match.range(at: 1), in: line),
               let flagsRange = Range(match.range(at: 2), in: line) else { return nil }
         let flags = Set(line[flagsRange].split(whereSeparator: \.isWhitespace).map { $0.lowercased() })
-        return ICloudMessageFlags(uid: String(line[uidRange]), isUnread: !flags.contains(#"\\seen"#), isFlagged: flags.contains(#"\\flagged"#))
+        return ICloudMessageFlags(uid: String(line[uidRange]), isUnread: !flags.contains(#"\seen"#), isFlagged: flags.contains(#"\flagged"#))
     }
 
     /// Returns the octet count when a server response line ends with an IMAP literal marker.
