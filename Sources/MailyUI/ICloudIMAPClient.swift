@@ -76,6 +76,11 @@ public struct ICloudIMAPClient: Sendable {
             }
         }
     }
+    /// Sets or clears a server-side IMAP system flag for one message UID.
+    public func setFlag(uid: String, flag: ICloudStoreFlag, enabled: Bool) async throws {
+        try await execute(.uidStoreFlag(uid: uid, flag: flag, enabled: enabled), tag: "M008")
+    }
+
     /// Fetches RFC 5322 headers and text section as exact IMAP literals.
     public func fetchMessageParts(uid: String) async throws -> (headers: Data, body: Data) {
         let wireCommand = try ICloudIMAPProtocol.encode(.uidFetchEnvelopeAndBody(uid: uid), tag: "M006")
