@@ -10,6 +10,7 @@ public enum ICloudIMAPProtocol {
         case uidSearchAll
         case uidFetchFlagsAll
         case uidStoreFlag(uid: String, flag: ICloudStoreFlag, enabled: Bool)
+        case uidMove(uid: String, destination: ICloudMailboxDestination)
         case uidFetchEnvelopeAndBody(uid: String)
         case logout
     }
@@ -36,6 +37,9 @@ public enum ICloudIMAPProtocol {
             guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else { throw ICloudIMAPError.invalidCommand }
             let operation = enabled ? "+FLAGS.SILENT" : "-FLAGS.SILENT"
             line = "UID STORE " + uid + " " + operation + " (\\" + flag.rawValue + ")"
+        case let .uidMove(uid, destination):
+            guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else { throw ICloudIMAPError.invalidCommand }
+            line = "UID MOVE " + uid + " \"" + destination.rawValue + "\""
         case let .uidFetchEnvelopeAndBody(uid):
             guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else {
                 throw ICloudIMAPError.invalidCommand
@@ -134,6 +138,11 @@ public struct ICloudMessageFlags: Equatable, Sendable {
     public let isUnread: Bool
     public let isFlagged: Bool
     public init(uid: String, isUnread: Bool, isFlagged: Bool) { self.uid = uid; self.isUnread = isUnread; self.isFlagged = isFlagged }
+}
+
+public enum ICloudMailboxDestination: String, Sendable {
+    case archive = "Archive"
+    case trash = "Deleted Messages"
 }
 
 public enum ICloudStoreFlag: String, Sendable {
