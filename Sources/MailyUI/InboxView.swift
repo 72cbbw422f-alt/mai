@@ -19,6 +19,7 @@ public struct InboxView: View {
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
     @AppStorage("maily.gmail.historyID") private var gmailHistoryID = ""
+    @AppStorage("maily.icloud.credential.email") private var iCloudCredentialEmail = ""
     @State private var isGmailSyncing = false
     @State private var gmailSyncMessage: String?
     @State private var isICloudSyncing = false
@@ -253,6 +254,7 @@ public struct InboxView: View {
     @MainActor
     private func restoreICloudInboxIfConnected() async {
         guard let address = accountIdentities[.iCloud],
+              address.caseInsensitiveCompare(iCloudCredentialEmail) == .orderedSame,
               (try? KeychainMailCredentialStore().read(for: .iCloud, kind: .appPassword)) != nil else { return }
         await refreshICloudInbox(address: address)
     }
