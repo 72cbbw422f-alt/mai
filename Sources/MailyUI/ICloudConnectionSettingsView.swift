@@ -67,7 +67,7 @@ public struct ICloudConnectionSettingsView: View {
                     .foregroundStyle(isError ? MailyPalette.vermilion : MailyPalette.sage)
             }
 
-            Text("Create an app-specific password in your Apple Account settings. Your regular Apple Account password will not work here. The password is stored in this device’s Keychain. Test connection verifies a real encrypted IMAP login; mailbox sync is a separate next step.")
+            Text("Create an app-specific password in your Apple Account settings. Your regular Apple Account password will not work here. The password is stored in this device’s Keychain. Test connection verifies a real encrypted IMAP login. Once verified, Maily can retrieve and update mailbox messages from the inbox.")
                 .font(.system(size: 11))
                 .foregroundStyle(MailyPalette.slate)
                 .fixedSize(horizontal: false, vertical: true)
@@ -132,7 +132,7 @@ public struct ICloudConnectionSettingsView: View {
             let client = ICloudIMAPClient(transport: ICloudNWIMAPTransport())
             try await client.authenticate(configuration: configuration, appPassword: password)
             await client.disconnect()
-            statusMessage = "iCloud Mail login verified. Inbox synchronization is not enabled yet."
+            statusMessage = "iCloud Mail login verified. Maily can now sync this inbox."
             isError = false
         } catch ICloudIMAPError.authenticationRejected {
             statusMessage = "Apple rejected the app-specific password. Create a new one and save it again."
