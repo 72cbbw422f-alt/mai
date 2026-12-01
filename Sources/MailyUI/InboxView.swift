@@ -271,6 +271,9 @@ public struct InboxView: View {
             let existingIDs = Set(messages.filter { $0.account == .iCloud }
                 .compactMap(\.providerMessageID))
             let delta = try await provider.fetchChanges(existingProviderIDs: existingIDs)
+            // Once a real mailbox snapshot succeeds, remove the illustrative
+            // preview rows for this account so they cannot masquerade as live mail.
+            messages.removeAll { $0.account == .iCloud && $0.providerMessageID == nil }
             messages = MailMessage.applyingHistoryDelta(
                 existing: messages,
                 changed: delta.changedMessages,
@@ -303,6 +306,9 @@ public struct InboxView: View {
             if !gmailHistoryID.isEmpty {
                 do {
                     let delta = try await provider.fetchHistoryChanges(since: gmailHistoryID)
+                    // A successful provider delta means the demo rows for this
+                    // account should no longer appear beside authenticated mail.
+                    messages.removeAll { $0.account == .gmail && $0.providerMessageID == nil }
                     let updated = MailMessage.applyingHistoryDelta(
                         existing: messages,
                         changed: delta.changedMessages,
