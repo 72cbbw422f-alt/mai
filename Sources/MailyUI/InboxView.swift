@@ -72,21 +72,41 @@ public struct InboxView: View {
     }
 
     private var syncStatus: some View {
-        Group {
-            if isGmailSyncing || gmailSyncMessage != nil || isICloudSyncing || iCloudSyncMessage != nil {
-                HStack(spacing: 8) {
-                    if isGmailSyncing || isICloudSyncing {
-                        ProgressView().controlSize(.small)
-                    }
-                    Text(iCloudSyncMessage ?? gmailSyncMessage ?? "Syncing mail…")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(MailyPalette.slate)
-                    Spacer()
-                }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 8)
-                .background(MailyPalette.paper)
+        VStack(spacing: 5) {
+            if isICloudSyncing || iCloudSyncMessage != nil {
+                syncStatusRow(
+                    account: "iCloud",
+                    isSyncing: isICloudSyncing,
+                    message: iCloudSyncMessage
+                )
             }
+            if isGmailSyncing || gmailSyncMessage != nil {
+                syncStatusRow(
+                    account: "Gmail",
+                    isSyncing: isGmailSyncing,
+                    message: gmailSyncMessage
+                )
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MailyPalette.paper)
+    }
+
+    private func syncStatusRow(account: String, isSyncing: Bool, message: String?) -> some View {
+        HStack(spacing: 8) {
+            if isSyncing {
+                ProgressView().controlSize(.small)
+            } else {
+                Circle()
+                    .fill((message?.localizedCaseInsensitiveContains("failed") == true) ? MailyPalette.vermilion : MailyPalette.sage)
+                    .frame(width: 6, height: 6)
+            }
+            Text(message ?? "\(account) syncing…")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(MailyPalette.slate)
+            Spacer(minLength: 0)
         }
     }
 
