@@ -21,8 +21,8 @@
 - [x] Native compose-screen foundation with explicit account selection
 - [x] Independent VIP, needs-reply, waiting and to-do status fields
 - [x] Status indicators in inbox rows and message detail
-- [ ] Account onboarding and secure credential storage
-- [ ] iCloud and Gmail account support
+- [x] Account connection settings and secure Keychain credential storage
+- [x] Initial iCloud and Gmail provider authentication and mailbox adapters (live-account verification remains)
 - [ ] Live unified inbox and per-account inboxes
 - [x] Safe conversation grouping model using provider thread IDs, scoped per account\n- [x] Grouped conversation rows with message and unread counts in inbox preview\n- [x] Expandable per-message cards in the conversation reader\n- [ ] Provider timestamp ordering and full MIME message rendering
 - [x] Local reply and reply-all draft flow from a conversation\n- [x] New-message send flow connected to Gmail and iCloud provider adapters
