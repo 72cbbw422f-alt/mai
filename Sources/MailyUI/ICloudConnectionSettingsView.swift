@@ -9,6 +9,7 @@ public struct ICloudConnectionSettingsView: View {
     @State private var statusMessage: String?
     @State private var isError = false
     @State private var isConnecting = false
+    @AppStorage("maily.icloud.credential.email") private var credentialEmail = ""
 
     private let credentialStore: any MailCredentialStoring
 
@@ -89,7 +90,12 @@ public struct ICloudConnectionSettingsView: View {
             return
         }
         do {
-            hasSavedPassword = try credentialStore.read(for: .iCloud, kind: .appPassword) != nil
+            let hasCredential = try credentialStore.read(for: .iCloud, kind: .appPassword) != nil
+            hasSavedPassword = hasCredential && credentialEmail.caseInsensitiveCompare(normalizedConfiguration?.emailAddress ?? "") == .orderedSame
+            if hasCredential && !hasSavedPassword {
+                statusMessage = "The saved password belongs to another iCloud address. Save the password for this account."
+                isError = true
+            }
         } catch {
             hasSavedPassword = false
             statusMessage = "Could not read the saved credential from Keychain."
@@ -108,6 +114,7 @@ public struct ICloudConnectionSettingsView: View {
         do {
             try credentialStore.save(password, for: .iCloud, kind: .appPassword)
             emailAddress = configuration.emailAddress
+            credentialEmail = configuration.emailAddress
             appSpecificPassword = ""
             hasSavedPassword = true
             statusMessage = "App-specific password saved in Keychain. Test the connection to verify it."
@@ -151,6 +158,7 @@ public struct ICloudConnectionSettingsView: View {
             try credentialStore.delete(for: .iCloud, kind: .appPassword)
             appSpecificPassword = ""
             hasSavedPassword = false
+            credentialEmail = ""
             statusMessage = "Saved app-specific password removed."
             isError = false
         } catch {
