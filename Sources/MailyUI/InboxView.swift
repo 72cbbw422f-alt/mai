@@ -577,7 +577,10 @@ public struct InboxView: View {
 
     private func openConversation(_ conversation: MailConversation) {
         // Opening a thread marks every message in that provider thread as read,
-        // not just the newest row shown in the inbox.
+        // both locally and in the connected mailbox.
+        let unreadProviderMessages = conversation.messages.filter {
+            $0.isUnread && $0.providerMessageID != nil
+        }
         messages = MailConversation.markingAllAsRead(
             in: messages,
             account: conversation.account,
@@ -587,13 +590,54 @@ public struct InboxView: View {
             $0.account == conversation.account && $0.threadID == conversation.threadID
         }
         selectedConversation = MailConversation(messages: updatedMessages)
+
+        for message in unreadProviderMessages {
+            Task { @MainActor in await markProviderMessageAsRead(message) }
+        }
     }
 
     private func open(_ message: MailMessage) {
+        if message.isUnread, message.providerMessageID != nil {
+            Task { @MainActor in await markProviderMessageAsRead(message) }
+        }
         if let index = messages.firstIndex(where: { $0.id == message.id }) {
             messages[index].isUnread = false
         }
         selectedMessage = message
+    }
+
+    @MainActor
+    private func markProviderMessageAsRead(_ message: MailMessage) async {
+        guard message.isUnread, message.providerMessageID != nil else { return }
+        do {
+            switch message.account {
+            case .gmail:
+                guard !gmailClientID.isEmpty,
+                      let redirect = URL(string: gmailRedirectURI),
+                      redirect.scheme != nil else {
+                    gmailSyncMessage = "Gmail OAuth settings are incomplete"
+                    return
+                }
+                let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+                try await GmailProvider(configuration: configuration).perform(.toggleRead, on: message)
+                gmailSyncMessage = "Gmail read status updated"
+            case .iCloud:
+                guard let email = accountIdentities[.iCloud],
+                      email.caseInsensitiveCompare(iCloudCredentialEmail) == .orderedSame,
+                      let configuration = try? ICloudMailConfiguration(emailAddress: email) else {
+                    iCloudSyncMessage = "Reconnect iCloud Mail in account settings"
+                    return
+                }
+                try await ICloudProvider(configuration: configuration).perform(.toggleRead, on: message)
+                iCloudSyncMessage = "iCloud read status updated"
+            }
+        } catch {
+            let detail = error.localizedDescription
+            switch message.account {
+            case .gmail: gmailSyncMessage = "Could not mark Gmail message as read: \\(detail)"
+            case .iCloud: iCloudSyncMessage = "Could not mark iCloud message as read: \\(detail)"
+            }
+        }
     }
 
     private func handle(_ action: MailSwipeAction, for message: MailMessage) {
