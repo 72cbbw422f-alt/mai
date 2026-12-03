@@ -19,6 +19,7 @@ public struct InboxView: View {
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
     @AppStorage("maily.gmail.historyID") private var gmailHistoryID = ""
+    @AppStorage("maily.gmail.needsReauthorization") private var gmailNeedsReauthorization = false
     @AppStorage("maily.icloud.credential.email") private var iCloudCredentialEmail = ""
     @State private var isGmailSyncing = false
     @State private var gmailSyncMessage: String?
@@ -370,7 +371,12 @@ public struct InboxView: View {
             messages.append(contentsOf: reconciled)
             gmailSyncMessage = "Gmail full sync · \(reconciled.count) messages"
         } catch {
-            gmailSyncMessage = "Gmail sync failed: \(error.localizedDescription)"
+            if error as? MailProviderError == .authorizationRequired {
+                gmailNeedsReauthorization = true
+                gmailSyncMessage = "Gmail authorization expired · reconnect in account settings"
+            } else {
+                gmailSyncMessage = "Gmail sync failed: \(error.localizedDescription)"
+            }
         }
     }
 
@@ -634,7 +640,13 @@ public struct InboxView: View {
         } catch {
             let detail = error.localizedDescription
             switch message.account {
-            case .gmail: gmailSyncMessage = "Could not mark Gmail message as read: \\(detail)"
+            case .gmail:
+                if error as? MailProviderError == .authorizationRequired {
+                    gmailNeedsReauthorization = true
+                    gmailSyncMessage = "Gmail authorization expired · reconnect in account settings"
+                } else {
+                    gmailSyncMessage = "Could not mark Gmail message as read: \\(detail)"
+                }
             case .iCloud: iCloudSyncMessage = "Could not mark iCloud message as read: \\(detail)"
             }
         }
