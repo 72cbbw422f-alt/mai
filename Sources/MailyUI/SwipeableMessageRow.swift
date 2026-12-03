@@ -126,15 +126,18 @@ public struct SwipeableMessageRow: View {
             }
             .frame(width: 42, height: 42)
 
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    if message.isUnread {
+                        Circle().fill(MailyPalette.cobalt).frame(width: 6, height: 6).accessibilityLabel("Unread")
+                    }
                     Text(message.sender)
                         .font(.system(size: 15, weight: message.isUnread ? .bold : .medium))
                         .foregroundStyle(MailyPalette.ink)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(message.timeLabel)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
                         .foregroundStyle(MailyPalette.slate)
                 }
 
@@ -164,12 +167,6 @@ public struct SwipeableMessageRow: View {
                     Text(message.account.title)
                     Text("·")
                     Text(message.category)
-                    if message.isUnread {
-                        Circle()
-                            .fill(MailyPalette.cobalt)
-                            .frame(width: 6, height: 6)
-                            .accessibilityLabel("Unread")
-                    }
                     if message.isVIP {
                         statusMark("VIP", symbol: "star.fill", color: MailyPalette.cobalt)
                     }
@@ -189,7 +186,7 @@ public struct SwipeableMessageRow: View {
             }
         }
         .padding(.horizontal, 18)
-        .padding(.vertical, 15)
+        .padding(.vertical, 17)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(MailyPalette.rule)
