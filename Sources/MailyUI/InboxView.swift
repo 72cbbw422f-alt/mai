@@ -95,13 +95,19 @@ public struct InboxView: View {
         .background(MailyPalette.paper)
     }
 
+    private func statusColor(for message: String?) -> Color {
+        let value = message?.lowercased() ?? ""
+        let isProblem = ["failed", "could not", "expired", "reconnect", "not configured"].contains { value.contains($0) }
+        return isProblem ? MailyPalette.vermilion : MailyPalette.sage
+    }
+
     private func syncStatusRow(account: String, isSyncing: Bool, message: String?) -> some View {
         HStack(spacing: 8) {
             if isSyncing {
                 ProgressView().controlSize(.small)
             } else {
                 Circle()
-                    .fill((message?.localizedCaseInsensitiveContains("failed") == true) ? MailyPalette.vermilion : MailyPalette.sage)
+                    .fill(statusColor(for: message))
                     .frame(width: 6, height: 6)
             }
             Text(message ?? "\(account) syncing…")
@@ -266,6 +272,7 @@ public struct InboxView: View {
     private func restoreGmailInboxIfConnected() async {
         let manager = GmailCredentialManager()
         guard manager.hasCredentials(),
+              !gmailNeedsReauthorization,
               !gmailClientID.isEmpty,
               let redirect = URL(string: gmailRedirectURI),
               redirect.scheme != nil else { return }
