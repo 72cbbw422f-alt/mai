@@ -6,6 +6,7 @@ public struct GmailConnectionSettingsView: View {
     @AppStorage("maily.gmail.oauth.clientID") private var clientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var redirectURI = ""
     @AppStorage("maily.gmail.connectedEmail") private var savedConnectedEmail = ""
+    @AppStorage("maily.gmail.needsReauthorization") private var needsReauthorization = false
     @State private var isConnecting = false
     @State private var connectedEmail: String?
     @State private var statusMessage = "Not connected"
@@ -117,8 +118,8 @@ public struct GmailConnectionSettingsView: View {
             return
         }
         connectedEmail = savedConnectedEmail
-        isConnected = true
-        statusMessage = "Connected"
+        isConnected = !needsReauthorization
+        statusMessage = needsReauthorization ? "Authorization expired · connect again" : "Connected"
     }
 
     @MainActor
@@ -135,6 +136,7 @@ public struct GmailConnectionSettingsView: View {
             connectedEmail = authorization.emailAddress
             savedConnectedEmail = authorization.emailAddress
             statusMessage = "Connected"
+            needsReauthorization = false
             isConnected = true
             onConnected(authorization.emailAddress)
         } catch {
@@ -149,6 +151,7 @@ public struct GmailConnectionSettingsView: View {
             try GmailOAuthCoordinator().disconnect()
             connectedEmail = nil
             savedConnectedEmail = ""
+            needsReauthorization = false
             isConnected = false
             statusMessage = "Disconnected"
             onDisconnected()
