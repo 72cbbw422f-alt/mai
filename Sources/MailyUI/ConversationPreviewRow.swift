@@ -26,15 +26,18 @@ public struct ConversationPreviewRow: View {
                 }
                 .frame(width: 42, height: 42)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        if conversation.unreadCount > 0 {
+                            Circle().fill(MailyPalette.cobalt).frame(width: 6, height: 6).accessibilityLabel("Unread")
+                        }
                         Text(latest.sender)
                             .font(.system(size: 15, weight: conversation.unreadCount > 0 ? .bold : .medium))
                             .foregroundStyle(MailyPalette.ink)
                             .lineLimit(1)
                         Spacer(minLength: 4)
                         Text(latest.timeLabel)
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(MailyPalette.slate)
                     }
 
@@ -73,7 +76,7 @@ public struct ConversationPreviewRow: View {
                 }
             }
             .padding(.horizontal, 18)
-            .padding(.vertical, 15)
+            .padding(.vertical, 17)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
                 Rectangle()
