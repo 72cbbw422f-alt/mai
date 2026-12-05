@@ -61,6 +61,29 @@ public struct ICloudIMAPClient: Sendable {
         }
     }
 
+    /// Returns only UIDs at or above the next expected UID.
+    /// Use this when a caller has a trustworthy high-water mark from the same UIDVALIDITY epoch.
+    public func fetchInboxUIDs(after highestKnownUID: String) async throws -> [String] {
+        guard let value = UInt64(highestKnownUID), value < UInt64.max else {
+            throw ICloudIMAPError.invalidCommand
+        }
+        let nextUID = String(value + 1)
+        let wireCommand = try ICloudIMAPProtocol.encode(.uidSearchFrom(uid: nextUID), tag: "M005")
+        try await transport.send(wireCommand)
+        var uids: [String] = []
+        while true {
+            let line = try await transport.readLine()
+            if let results = ICloudIMAPProtocol.searchResults(in: line) {
+                uids = results
+            }
+            guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: "M005") else { continue }
+            switch completion {
+            case .ok: return uids
+            case .no, .bad: throw ICloudIMAPError.serverRejectedCommand
+            }
+        }
+    }
+
     /// Fetches server-side read and flag state for all messages in INBOX.
     public func fetchInboxFlags() async throws -> [ICloudMessageFlags] {
         try await fetchInboxFlags(uids: nil)
