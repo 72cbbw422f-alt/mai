@@ -334,6 +334,20 @@ final class MailMessageTests: XCTestCase {
     func testSearchDoesNotMatchUnrelatedText() {
         XCTAssertFalse(makeMessage().matches(searchQuery: "airport"))
     }
+
+    func testSnoozedMailCodableRoundTripPreservesMessageAndWakeDate() throws {
+        let message = makeMessage()
+        let wakeAt = Date(timeIntervalSince1970: 1_798_000_000)
+        let snoozed = SnoozedMail(message: message, wakeAt: wakeAt)
+
+        let data = try JSONEncoder().encode([snoozed])
+        let decoded = try JSONDecoder().decode([SnoozedMail].self, from: data)
+
+        XCTAssertEqual(decoded, [snoozed])
+        XCTAssertEqual(decoded.first?.id, message.id)
+        XCTAssertEqual(decoded.first?.wakeAt, wakeAt)
+        XCTAssertEqual(decoded.first?.message, message)
+    }
     func testApplyingICloudFlagsUpdatesOnlyServerOwnedState() {
         var message = MailMessage(providerMessageID: "42", sender: "Sender", subject: "Hello", preview: "Preview", timeLabel: "", account: .iCloud, initials: "S", isUnread: true, isFlagged: false, isVIP: true, needsReply: true, category: "Inbox")
         let other = MailMessage(providerMessageID: "7", sender: "Gmail", subject: "Other", preview: "Preview", timeLabel: "", account: .gmail, initials: "G", isUnread: true, category: "Inbox")
