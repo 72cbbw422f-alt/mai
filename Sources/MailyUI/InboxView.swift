@@ -862,7 +862,7 @@ public struct InboxView: View {
             if status == .notDetermined {
                 isAuthorized = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
             } else {
-                isAuthorized = status == .authorized || status == .provisional || status == .ephemeral
+                isAuthorized = status == .authorized || status == .provisional
             }
             guard isAuthorized, item.wakeAt > Date() else { return }
 
