@@ -38,7 +38,7 @@ public enum InboxScope: String, CaseIterable, Identifiable {
     }
 }
 
-public struct MailAddress: Equatable, Identifiable {
+public struct MailAddress: Equatable, Identifiable, Codable {
     public var name: String
     public var email: String?
 
@@ -73,7 +73,7 @@ public struct MailAddress: Equatable, Identifiable {
     }
 }
 
-public struct MailMessage: Identifiable, Equatable {
+public struct MailMessage: Identifiable, Equatable, Codable {
     public let id: UUID
     /// Stable provider message identifier, retained across inbox refreshes.
     public var providerMessageID: String?
@@ -165,6 +165,20 @@ public struct MailMessage: Identifiable, Equatable {
         self.category = category
     }
 }
+
+/// A message temporarily removed from the inbox until its local wake-up date.
+public struct SnoozedMail: Identifiable, Equatable, Codable {
+    public var message: MailMessage
+    public var wakeAt: Date
+
+    public var id: UUID { message.id }
+
+    public init(message: MailMessage, wakeAt: Date) {
+        self.message = message
+        self.wakeAt = wakeAt
+    }
+}
+
 
 
 public extension MailMessage {
