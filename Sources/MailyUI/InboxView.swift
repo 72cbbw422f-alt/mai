@@ -4,6 +4,7 @@ import UserNotifications
 public struct InboxView: View {
     @State private var selectedScope: InboxScope = .all
     @State private var messages = Self.previewMessages
+    @State private var hasRestoredMailboxCache = false
     @State private var selectedMessage: MailMessage?
     @State private var selectedConversation: MailConversation?
     @State private var replyDraftModeToOpen: MailReplyMode?
@@ -258,6 +259,7 @@ public struct InboxView: View {
                     onGmailConnected: { _ in Task { await refreshGmailInbox() } },
                     onGmailDisconnected: {
                         messages.removeAll { $0.account == .gmail }
+                        try? MailboxCache().remove(account: .gmail)
                         gmailSyncMessage = "Gmail disconnected"
                     }
                 )
@@ -270,6 +272,7 @@ public struct InboxView: View {
                 loadSwipeConfigurations()
                 loadAccountIdentities()
                 loadSnoozedMessages()
+                restoreMailboxCache()
                 wakeDueSnoozedMessages()
                 Task {
                     await restoreGmailInboxIfConnected()
@@ -285,6 +288,13 @@ public struct InboxView: View {
             .onChange(of: snoozedMessages) { _, newValue in
                 saveSnoozedMessages(newValue)
             }
+            .onChange(of: messages) { _, newValue in
+                guard hasRestoredMailboxCache else { return }
+                let cache = MailboxCache()
+                for account in MailAccount.allCases {
+                    try? cache.save(newValue, account: account)
+                }
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { wakeDueSnoozedMessages() }
             }
@@ -298,6 +308,18 @@ public struct InboxView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
+    }
+
+    /// Restore the last known provider-backed inbox before attempting network sync.
+    /// Demo rows remain available for accounts that have never been connected.
+    private func restoreMailboxCache() {
+        let cache = MailboxCache()
+        for account in MailAccount.allCases {
+            guard let cached = try? cache.load(account: account), !cached.isEmpty else { continue }
+            messages.removeAll { $0.account == account }
+            messages.append(contentsOf: cached)
+        }
+        hasRestoredMailboxCache = true
     }
 
     @MainActor
