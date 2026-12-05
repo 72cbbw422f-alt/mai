@@ -76,16 +76,16 @@ public struct LaterView: View {
                 Spacer()
                 Menu {
                     Button("Later today · 17:00", systemImage: "sun.max") {
-                        onReschedule(item, Self.todayAt(hour: 17))
+                        onReschedule(item, SnoozeSchedule.todayAt(hour: 17))
                     }
                     Button("Tomorrow · 09:00", systemImage: "sunrise") {
-                        onReschedule(item, Self.dayAt(hour: 9, offset: 1))
+                        onReschedule(item, SnoozeSchedule.dayAt(hour: 9, offset: 1))
                     }
                     Button("This weekend · 09:00", systemImage: "calendar") {
-                        onReschedule(item, Self.nextSaturdayAtNine())
+                        onReschedule(item, SnoozeSchedule.nextSaturdayAtNine())
                     }
                     Button("Next week · 09:00", systemImage: "calendar.badge.clock") {
-                        onReschedule(item, Self.nextMondayAtNine())
+                        onReschedule(item, SnoozeSchedule.nextMondayAtNine())
                     }
                     Divider()
                     Button("Return to inbox", systemImage: "arrow.uturn.backward") {
@@ -100,38 +100,6 @@ public struct LaterView: View {
             .padding(.top, 2)
         }
         .padding(.vertical, 2)
-    }
-
-    private static func todayAt(hour: Int) -> Date {
-        let calendar = Calendar.current
-        let today = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
-        return today > Date() ? today : dayAt(hour: 9, offset: 1)
-    }
-
-    private static func dayAt(hour: Int, offset: Int) -> Date {
-        let calendar = Calendar.current
-        let day = calendar.date(byAdding: .day, value: offset, to: Date()) ?? Date().addingTimeInterval(Double(offset) * 86_400)
-        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
-    }
-
-    private static func nextSaturdayAtNine() -> Date {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let weekday = calendar.component(.weekday, from: today)
-        let daysUntilSaturday = (7 - weekday + 7) % 7
-        let offset = daysUntilSaturday == 0 ? 7 : daysUntilSaturday
-        let date = calendar.date(byAdding: .day, value: offset, to: today) ?? today
-        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
-    }
-
-    private static func nextMondayAtNine() -> Date {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let weekday = calendar.component(.weekday, from: today)
-        let daysUntilMonday = (9 - weekday) % 7
-        let offset = daysUntilMonday == 0 ? 7 : daysUntilMonday
-        let date = calendar.date(byAdding: .day, value: offset, to: today) ?? today
-        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
     }
 
     private var emptyState: some View {
