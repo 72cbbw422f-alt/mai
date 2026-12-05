@@ -74,4 +74,18 @@ final class MailboxCacheTests: XCTestCase {
 
         XCTAssertThrowsError(try cache.load(account: .iCloud))
     }
+
+    func testSeparatesDifferentIdentitiesForTheSameProvider() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = MailboxCache(directoryURL: directory)
+        let first = message(subject: "First mailbox")
+        let second = message(providerID: "uid-77", subject: "Second mailbox")
+
+        try cache.save([first], account: .iCloud, identity: "first@icloud.com")
+        try cache.save([second], account: .iCloud, identity: "second@icloud.com")
+
+        XCTAssertEqual(try cache.load(account: .iCloud, identity: "first@icloud.com"), [first])
+        XCTAssertEqual(try cache.load(account: .iCloud, identity: "second@icloud.com"), [second])
+    }
 }
