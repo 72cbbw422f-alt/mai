@@ -63,18 +63,45 @@ public struct ICloudIMAPClient: Sendable {
 
     /// Fetches server-side read and flag state for all messages in INBOX.
     public func fetchInboxFlags() async throws -> [ICloudMessageFlags] {
-        let wireCommand = try ICloudIMAPProtocol.encode(.uidFetchFlagsAll, tag: "M007")
-        try await transport.send(wireCommand)
+        try await fetchInboxFlags(uids: nil)
+    }
+
+    /// Fetches flags only for UIDs already cached locally or downloaded in this sync.
+    /// This avoids transferring flag metadata for an entire, potentially huge mailbox.
+    public func fetchInboxFlags(uids: [String]?) async throws -> [ICloudMessageFlags] {
+        let normalizedUIDs = uids.map { Array(Set($0)).sorted { (Int($0) ?? 0) < (Int($1) ?? 0) } }
+        if let normalizedUIDs, normalizedUIDs.isEmpty { return [] }
+        let batches: [[String]?]
+        if let normalizedUIDs {
+            batches = stride(from: 0, to: normalizedUIDs.count, by: 200).map {
+                Array(normalizedUIDs[$0..<min($0 + 200, normalizedUIDs.count)])
+            }
+        } else {
+            batches = [nil]
+        }
+
         var results: [ICloudMessageFlags] = []
-        while true {
-            let line = try await transport.readLine()
-            if let result = ICloudIMAPProtocol.flagResult(in: line) { results.append(result) }
-            guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: "M007") else { continue }
-            switch completion {
-            case .ok: return results
-            case .no, .bad: throw ICloudIMAPError.serverRejectedCommand
+        for (index, batch) in batches.enumerated() {
+            let tag = "M007-\\(index)"
+            let command: ICloudIMAPProtocol.Command = if let batch {
+                .uidFetchFlags(uids: batch)
+            } else {
+                .uidFetchFlagsAll
+            }
+            let wireCommand = try ICloudIMAPProtocol.encode(command, tag: tag)
+            try await transport.send(wireCommand)
+            while true {
+                let line = try await transport.readLine()
+                if let result = ICloudIMAPProtocol.flagResult(in: line) { results.append(result) }
+                guard let completion = ICloudIMAPProtocol.completionStatus(in: line, tag: tag) else { continue }
+                switch completion {
+                case .ok: break
+                case .no, .bad: throw ICloudIMAPError.serverRejectedCommand
+                }
+                break
             }
         }
+        return results
     }
     /// Sets or clears a server-side IMAP system flag for one message UID.
     public func setFlag(uid: String, flag: ICloudStoreFlag, enabled: Bool) async throws {
