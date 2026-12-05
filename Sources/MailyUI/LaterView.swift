@@ -4,15 +4,18 @@ import SwiftUI
 public struct LaterView: View {
     public let messages: [SnoozedMail]
     public let onRestore: (SnoozedMail) -> Void
+    public let onReschedule: (SnoozedMail, Date) -> Void
     public let onClose: () -> Void
 
     public init(
         messages: [SnoozedMail],
         onRestore: @escaping (SnoozedMail) -> Void,
+        onReschedule: @escaping (SnoozedMail, Date) -> Void,
         onClose: @escaping () -> Void
     ) {
         self.messages = messages.sorted { $0.wakeAt < $1.wakeAt }
         self.onRestore = onRestore
+        self.onReschedule = onReschedule
         self.onClose = onClose
     }
 
@@ -71,10 +74,25 @@ public struct LaterView: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(MailyPalette.slate)
                 Spacer()
-                Button {
-                    onRestore(item)
+                Menu {
+                    Button("Later today · 17:00", systemImage: "sun.max") {
+                        onReschedule(item, Self.todayAt(hour: 17))
+                    }
+                    Button("Tomorrow · 09:00", systemImage: "sunrise") {
+                        onReschedule(item, Self.dayAt(hour: 9, offset: 1))
+                    }
+                    Button("This weekend · 09:00", systemImage: "calendar") {
+                        onReschedule(item, Self.nextSaturdayAtNine())
+                    }
+                    Button("Next week · 09:00", systemImage: "calendar.badge.clock") {
+                        onReschedule(item, Self.nextMondayAtNine())
+                    }
+                    Divider()
+                    Button("Return to inbox", systemImage: "arrow.uturn.backward") {
+                        onRestore(item)
+                    }
                 } label: {
-                    Label("Return to inbox", systemImage: "arrow.uturn.backward")
+                    Label("Reschedule", systemImage: "clock.arrow.circlepath")
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .buttonStyle(.borderless)
@@ -82,6 +100,38 @@ public struct LaterView: View {
             .padding(.top, 2)
         }
         .padding(.vertical, 2)
+    }
+
+    private static func todayAt(hour: Int) -> Date {
+        let calendar = Calendar.current
+        let today = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+        return today > Date() ? today : dayAt(hour: 9, offset: 1)
+    }
+
+    private static func dayAt(hour: Int, offset: Int) -> Date {
+        let calendar = Calendar.current
+        let day = calendar.date(byAdding: .day, value: offset, to: Date()) ?? Date().addingTimeInterval(Double(offset) * 86_400)
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+    }
+
+    private static func nextSaturdayAtNine() -> Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let weekday = calendar.component(.weekday, from: today)
+        let daysUntilSaturday = (7 - weekday + 7) % 7
+        let offset = daysUntilSaturday == 0 ? 7 : daysUntilSaturday
+        let date = calendar.date(byAdding: .day, value: offset, to: today) ?? today
+        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
+    }
+
+    private static func nextMondayAtNine() -> Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let weekday = calendar.component(.weekday, from: today)
+        let daysUntilMonday = (9 - weekday) % 7
+        let offset = daysUntilMonday == 0 ? 7 : daysUntilMonday
+        let date = calendar.date(byAdding: .day, value: offset, to: today) ?? today
+        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
     }
 
     private var emptyState: some View {
