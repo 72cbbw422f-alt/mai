@@ -894,7 +894,7 @@ public struct InboxView: View {
     }
 
     private func snoozeNotificationIdentifier(for item: SnoozedMail) -> String {
-        "maily.snooze.\\(item.id.uuidString)"
+        "maily.snooze.\(item.id.uuidString)"
     }
 
     private func loadSnoozedMessages() {
