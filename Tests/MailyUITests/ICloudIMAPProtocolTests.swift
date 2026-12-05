@@ -80,4 +80,14 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertNil(ICloudIMAPProtocol.completionStatus(in: "* OK server ready", tag: "A001"))
         XCTAssertNil(ICloudIMAPProtocol.completionStatus(in: "A009 OK unrelated", tag: "A001"))
     }
+
+    func testEncodesIncrementalUIDSearchAndRejectsInvalidUID() throws {
+        XCTAssertEqual(
+            try ICloudIMAPProtocol.encode(.uidSearchFrom(uid: "501"), tag: "A018"),
+            "A018 UID SEARCH UID 501:*\r\n"
+        )
+        XCTAssertThrowsError(
+            try ICloudIMAPProtocol.encode(.uidSearchFrom(uid: "501; LOGOUT"), tag: "A019")
+        )
+    }
 }
