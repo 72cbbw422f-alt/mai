@@ -9,6 +9,7 @@ public enum ICloudIMAPProtocol {
         case selectInbox
         case uidSearchAll
         case uidFetchFlagsAll
+        case uidFetchFlags(uids: [String])
         case uidStoreFlag(uid: String, flag: ICloudStoreFlag, enabled: Bool)
         case uidMove(uid: String, destination: ICloudMailboxDestination)
         case uidFetchEnvelopeAndBody(uid: String)
@@ -33,6 +34,11 @@ public enum ICloudIMAPProtocol {
             line = "UID SEARCH ALL"
         case .uidFetchFlagsAll:
             line = "UID FETCH 1:* (UID FLAGS)"
+        case let .uidFetchFlags(uids):
+            guard !uids.isEmpty, uids.allSatisfy({ !$0.isEmpty && $0.unicodeScalars.allSatisfy { (48...57).contains(Int($0.value)) } }) else {
+                throw ICloudIMAPError.invalidCommand
+            }
+            line = "UID FETCH " + uids.joined(separator: ",") + " (UID FLAGS)"
         case let .uidStoreFlag(uid, flag, enabled):
             guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else { throw ICloudIMAPError.invalidCommand }
             let operation = enabled ? "+FLAGS.SILENT" : "-FLAGS.SILENT"
