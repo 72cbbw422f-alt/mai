@@ -10,6 +10,19 @@ final class ICloudIMAPProtocolTests: XCTestCase {
         XCTAssertEqual(try ICloudIMAPProtocol.encode(.logout, tag: "A004"), "A004 LOGOUT\r\n")
     }
 
+    func testEncodesTargetedFlagFetchAndRejectsInvalidUIDs() throws {
+        XCTAssertEqual(
+            try ICloudIMAPProtocol.encode(.uidFetchFlags(uids: ["12", "34", "56"]), tag: "A015"),
+            "A015 UID FETCH 12,34,56 (UID FLAGS)\\r\\n"
+        )
+        XCTAssertThrowsError(
+            try ICloudIMAPProtocol.encode(.uidFetchFlags(uids: ["12", "34; LOGOUT"]), tag: "A016")
+        )
+        XCTAssertThrowsError(
+            try ICloudIMAPProtocol.encode(.uidFetchFlags(uids: []), tag: "A017")
+        )
+    }
+
     func testQuotesAndEscapesLoginCredentials() throws {
         let line = try ICloudIMAPProtocol.encode(
             .login(username: "user@icloud.com", password: #"p\"ass\\word"#),
