@@ -20,8 +20,8 @@ public struct MailboxCache {
         }
     }
 
-    public func load(account: MailAccount) throws -> [MailMessage] {
-        let url = fileURL(for: account)
+    public func load(account: MailAccount, identity: String = "") throws -> [MailMessage] {
+        let url = fileURL(for: account, identity: identity)
         guard fileManager.fileExists(atPath: url.path) else { return [] }
         let data = try Data(contentsOf: url)
         let messages = try JSONDecoder().decode([MailMessage].self, from: data)
@@ -29,22 +29,28 @@ public struct MailboxCache {
         return messages.filter { $0.account == account && $0.providerMessageID != nil }
     }
 
-    public func save(_ messages: [MailMessage], account: MailAccount) throws {
+    public func save(_ messages: [MailMessage], account: MailAccount, identity: String = "") throws {
         let providerMessages = messages.filter {
             $0.account == account && $0.providerMessageID != nil
         }
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(providerMessages)
-        try data.write(to: fileURL(for: account), options: [.atomic])
+        try data.write(to: fileURL(for: account, identity: identity), options: [.atomic])
     }
 
-    public func remove(account: MailAccount) throws {
-        let url = fileURL(for: account)
+    public func remove(account: MailAccount, identity: String = "") throws {
+        let url = fileURL(for: account, identity: identity)
         guard fileManager.fileExists(atPath: url.path) else { return }
         try fileManager.removeItem(at: url)
     }
 
-    private func fileURL(for account: MailAccount) -> URL {
-        directoryURL.appendingPathComponent("\(account.rawValue.lowercased()).mailbox.json")
+    private func fileURL(for account: MailAccount, identity: String) -> URL {
+        let encodedIdentity = Data(identity.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().utf8)
+            .base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "=", with: "")
+        let suffix = encodedIdentity.isEmpty ? "default" : encodedIdentity
+        return directoryURL.appendingPathComponent("\(account.rawValue.lowercased())-\(suffix).mailbox.json")
     }
 }
