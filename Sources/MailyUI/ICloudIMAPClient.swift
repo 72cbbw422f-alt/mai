@@ -82,7 +82,7 @@ public struct ICloudIMAPClient: Sendable {
 
         var results: [ICloudMessageFlags] = []
         for (index, batch) in batches.enumerated() {
-            let tag = "M007-\(index)"
+            let tag = batch == nil ? "M007" : "M007-\(index)"
             let command: ICloudIMAPProtocol.Command = if let batch {
                 .uidFetchFlags(uids: batch)
             } else {
