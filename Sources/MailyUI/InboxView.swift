@@ -733,24 +733,25 @@ public struct InboxView: View {
 
     private func handle(_ action: MailSwipeAction, for message: MailMessage) {
         guard messages.contains(where: { $0.id == message.id }) else { return }
+        // Snoozing is a local mailbox workflow for both providers. Handle it
+        // before provider-specific remote actions so iCloud and Gmail behave alike.
+        if action == .snooze {
+            snoozeMessage(message)
+            return
+        }
         if message.account == .gmail, message.providerMessageID != nil {
-            switch action {
-            case .snooze:
-                snoozeMessage(message)
-            default:
-                guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil, !gmailClientID.isEmpty else {
-                    gmailSyncMessage = "Gmail OAuth settings are incomplete"
-                    return
-                }
-                Task { @MainActor in
-                    do {
-                        let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
-                        try await GmailProvider(configuration: configuration).perform(action, on: message)
-                        applyLocalAction(action, to: message, allowsUndo: false)
-                        gmailSyncMessage = "Gmail action completed"
-                    } catch {
-                        gmailSyncMessage = "Gmail action failed: \\(error.localizedDescription)"
-                    }
+            guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil, !gmailClientID.isEmpty else {
+                gmailSyncMessage = "Gmail OAuth settings are incomplete"
+                return
+            }
+            Task { @MainActor in
+                do {
+                    let configuration = GmailOAuthConfiguration(clientID: gmailClientID, redirectURI: redirect)
+                    try await GmailProvider(configuration: configuration).perform(action, on: message)
+                    applyLocalAction(action, to: message, allowsUndo: false)
+                    gmailSyncMessage = "Gmail action completed"
+                } catch {
+                    gmailSyncMessage = "Gmail action failed: \\(error.localizedDescription)"
                 }
             }
             return
