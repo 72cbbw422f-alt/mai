@@ -77,10 +77,10 @@ final class ICloudIMAPClientTests: XCTestCase {
         let uids = (1...201).map(String.init)
         let flags = try await client.fetchInboxFlags(uids: uids)
 
-        XCTAssertEqual(flags.map(\\.uid), ["1", "201"])
+        XCTAssertEqual(flags.map(\.uid), ["1", "201"])
         let snapshot = await transport.snapshot()
-        XCTAssertTrue(snapshot.sent.contains("M007-0 UID FETCH " + (1...200).map(String.init).joined(separator: ",") + " (UID FLAGS)\\r\\n"))
-        XCTAssertTrue(snapshot.sent.contains("M007-1 UID FETCH 201 (UID FLAGS)\\r\\n"))
+        XCTAssertTrue(snapshot.sent.contains("M007-0 UID FETCH " + (1...200).map(String.init).joined(separator: ",") + " (UID FLAGS)\r\n"))
+        XCTAssertTrue(snapshot.sent.contains("M007-1 UID FETCH 201 (UID FLAGS)\r\n"))
     }
 
     func testStoresServerReadAndFlagState() async throws {
