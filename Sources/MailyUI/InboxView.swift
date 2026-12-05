@@ -142,6 +142,7 @@ public struct InboxView: View {
                             message: message,
                             onAction: { action in handle(action, for: message) },
                             onOpen: { open(message) },
+                            onSnooze: { wakeAt in snoozeMessage(message, until: wakeAt) },
                             swipeConfiguration: swipeConfigurations[message.account] ?? .standard
                         )
                     }
@@ -808,13 +809,17 @@ public struct InboxView: View {
     }
 
     private func snoozeMessage(_ message: MailMessage) {
-        guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
-        var calendar = Calendar.current
-        calendar.timeZone = .current
+        let calendar = Calendar.current
         let todayAtNine = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
         let wakeAt = todayAtNine > Date()
             ? todayAtNine
             : (calendar.date(byAdding: .day, value: 1, to: todayAtNine) ?? Date().addingTimeInterval(86_400))
+        snoozeMessage(message, until: wakeAt)
+    }
+
+    private func snoozeMessage(_ message: MailMessage, until wakeAt: Date) {
+        guard wakeAt > Date(),
+              let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
         let item = SnoozedMail(message: message, wakeAt: wakeAt)
         snoozedMessages.removeAll { $0.id == message.id }
         snoozedMessages.append(item)
