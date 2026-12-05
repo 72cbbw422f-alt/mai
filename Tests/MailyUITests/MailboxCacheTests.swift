@@ -70,7 +70,7 @@ final class MailboxCacheTests: XCTestCase {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let cache = MailboxCache(directoryURL: directory)
-        try Data("not-json".utf8).write(to: directory.appendingPathComponent("icloud-ZGVmYXVsdA.mailbox.json"))
+        try Data("not-json".utf8).write(to: directory.appendingPathComponent("icloud-default.mailbox.json"))
 
         XCTAssertThrowsError(try cache.load(account: .iCloud))
     }
