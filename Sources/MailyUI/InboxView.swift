@@ -290,6 +290,7 @@ public struct InboxView: View {
                 LaterView(
                     messages: snoozedMessages,
                     onRestore: restoreSnoozedMessage,
+                    onReschedule: rescheduleSnoozedMessage,
                     onClose: { isLaterPresented = false }
                 )
                 .presentationDetents([.large])
@@ -823,6 +824,11 @@ public struct InboxView: View {
         if !messages.contains(where: { $0.id == item.id }) {
             messages.append(item.message)
         }
+    }
+
+    private func rescheduleSnoozedMessage(_ item: SnoozedMail, to wakeAt: Date) {
+        guard let index = snoozedMessages.firstIndex(where: { $0.id == item.id }) else { return }
+        snoozedMessages[index].wakeAt = wakeAt
     }
 
     private func wakeDueSnoozedMessages() {
