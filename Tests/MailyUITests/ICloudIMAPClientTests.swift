@@ -197,4 +197,38 @@ private actor FakeIMAPTransport: ICloudIMAPLineTransport {
     func snapshot() -> (host: String?, port: Int?, sent: [String], closed: Bool) {
         (host, port, sent, closed)
     }
+
+    func testFetchesOnlyUIDsAfterKnownHighWaterMark() async throws {
+        let transport = FakeIMAPTransport(lines: [
+            "* OK iCloud Mail ready",
+            "* CAPABILITY IMAP4rev1",
+            "M001 OK capability complete",
+            "M002 OK login complete",
+            "M003 OK inbox selected",
+            "* SEARCH 501 502 503",
+            "M005 OK search complete"
+        ])
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        try await client.authenticate(configuration: configuration, appPassword: "app-password")
+
+        let uids = try await client.fetchInboxUIDs(after: "500")
+
+        XCTAssertEqual(uids, ["501", "502", "503"])
+        let snapshot = await transport.snapshot()
+        XCTAssertTrue(snapshot.sent.contains("M005 UID SEARCH UID 501:*\r\n"))
+    }
+
+    func testIncrementalUIDSearchRejectsInvalidHighWaterMarkBeforeSending() async throws {
+        let transport = FakeIMAPTransport(lines: [])
+        let client = ICloudIMAPClient(transport: transport)
+        do {
+            _ = try await client.fetchInboxUIDs(after: "invalid")
+            XCTFail("Expected invalid UID to fail")
+        } catch {
+            XCTAssertEqual(error as? ICloudIMAPError, .invalidCommand)
+        }
+        let snapshot = await transport.snapshot()
+        XCTAssertTrue(snapshot.sent.isEmpty)
+    }
 }
