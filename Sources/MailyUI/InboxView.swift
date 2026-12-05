@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 public struct InboxView: View {
     @State private var selectedScope: InboxScope = .all
@@ -814,12 +815,15 @@ public struct InboxView: View {
         let wakeAt = todayAtNine > Date()
             ? todayAtNine
             : (calendar.date(byAdding: .day, value: 1, to: todayAtNine) ?? Date().addingTimeInterval(86_400))
+        let item = SnoozedMail(message: message, wakeAt: wakeAt)
         snoozedMessages.removeAll { $0.id == message.id }
-        snoozedMessages.append(SnoozedMail(message: message, wakeAt: wakeAt))
+        snoozedMessages.append(item)
+        scheduleSnoozeNotification(for: item)
         messages.remove(at: index)
     }
 
     private func restoreSnoozedMessage(_ item: SnoozedMail) {
+        cancelSnoozeNotification(for: item)
         snoozedMessages.removeAll { $0.id == item.id }
         if !messages.contains(where: { $0.id == item.id }) {
             messages.append(item.message)
@@ -828,7 +832,9 @@ public struct InboxView: View {
 
     private func rescheduleSnoozedMessage(_ item: SnoozedMail, to wakeAt: Date) {
         guard let index = snoozedMessages.firstIndex(where: { $0.id == item.id }) else { return }
-        snoozedMessages[index].wakeAt = wakeAt
+        let updated = SnoozedMail(message: item.message, wakeAt: wakeAt)
+        snoozedMessages[index] = updated
+        scheduleSnoozeNotification(for: updated)
     }
 
     private func wakeDueSnoozedMessages() {
@@ -840,6 +846,52 @@ public struct InboxView: View {
         }
         let dueIDs = Set(due.map(\.id))
         snoozedMessages.removeAll { dueIDs.contains($0.id) }
+    }
+
+    /// Requests notification permission only after the user explicitly snoozes a message.
+    /// Snoozing itself remains available if permission is denied.
+    private func scheduleSnoozeNotification(for item: SnoozedMail) {
+        let center = UNUserNotificationCenter.current()
+        Task {
+            let settings = await center.notificationSettings()
+            let status = settings.authorizationStatus
+            let isAuthorized: Bool
+            if status == .notDetermined {
+                isAuthorized = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            } else {
+                isAuthorized = status == .authorized || status == .provisional || status == .ephemeral
+            }
+            guard isAuthorized, item.wakeAt > Date() else { return }
+
+            let content = UNMutableNotificationContent()
+            content.title = "Maily · Ready to return"
+            content.subtitle = item.message.sender
+            content.body = item.message.subject.isEmpty ? item.message.preview : item.message.subject
+            content.sound = .default
+
+            let components = Calendar.current.dateComponents(
+                [.year, .month, .day, .hour, .minute, .second],
+                from: item.wakeAt
+            )
+            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: snoozeNotificationIdentifier(for: item),
+                content: content,
+                trigger: trigger
+            )
+            try? await center.add(request)
+        }
+    }
+
+    private func cancelSnoozeNotification(for item: SnoozedMail) {
+        let identifier = snoozeNotificationIdentifier(for: item)
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
+    }
+
+    private func snoozeNotificationIdentifier(for item: SnoozedMail) -> String {
+        "maily.snooze.\\(item.id.uuidString)"
     }
 
     private func loadSnoozedMessages() {
