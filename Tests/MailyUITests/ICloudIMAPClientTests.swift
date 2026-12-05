@@ -56,6 +56,33 @@ final class ICloudIMAPClientTests: XCTestCase {
         XCTAssertTrue(snapshot.sent.contains("M007 UID FETCH 1:* (UID FLAGS)\r\n"))
     }
 
+    func testFetchesTargetedFlagsInBoundedBatches() async throws {
+        var lines = [
+            "* OK iCloud Mail ready",
+            "* CAPABILITY IMAP4rev1",
+            "M001 OK capability complete",
+            "M002 OK login complete",
+            "M003 OK inbox selected"
+        ]
+        lines.append("* 1 FETCH (UID 1 FLAGS ())")
+        lines.append("M007-0 OK flags batch complete")
+        lines.append("* 2 FETCH (UID 201 FLAGS (\\\\Seen))")
+        lines.append("M007-1 OK flags batch complete")
+
+        let transport = FakeIMAPTransport(lines: lines)
+        let client = ICloudIMAPClient(transport: transport)
+        let configuration = try ICloudMailConfiguration(emailAddress: "user@icloud.com")
+        try await client.authenticate(configuration: configuration, appPassword: "app-password")
+
+        let uids = (1...201).map(String.init)
+        let flags = try await client.fetchInboxFlags(uids: uids)
+
+        XCTAssertEqual(flags.map(\\.uid), ["1", "201"])
+        let snapshot = await transport.snapshot()
+        XCTAssertTrue(snapshot.sent.contains("M007-0 UID FETCH " + (1...200).map(String.init).joined(separator: ",") + " (UID FLAGS)\\r\\n"))
+        XCTAssertTrue(snapshot.sent.contains("M007-1 UID FETCH 201 (UID FLAGS)\\r\\n"))
+    }
+
     func testStoresServerReadAndFlagState() async throws {
         let transport = FakeIMAPTransport(lines: ["* OK iCloud Mail ready", "* CAPABILITY IMAP4rev1", "M001 OK capability complete", "M002 OK login complete", "M003 OK inbox selected", "M008 OK store complete"])
         let client = ICloudIMAPClient(transport: transport)
