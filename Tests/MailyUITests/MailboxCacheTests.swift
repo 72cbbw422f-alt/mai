@@ -70,7 +70,9 @@ final class MailboxCacheTests: XCTestCase {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let cache = MailboxCache(directoryURL: directory)
-        try Data("not-json".utf8).write(to: directory.appendingPathComponent("icloud-default.mailbox.json"))
+        let mailbox = directory.appendingPathComponent("icloud-ZGVmYXVsdA", isDirectory: true)
+        try FileManager.default.createDirectory(at: mailbox, withIntermediateDirectories: true)
+        try Data("not-json".utf8).write(to: mailbox.appendingPathComponent("shard-a.json"))
 
         XCTAssertThrowsError(try cache.load(account: .iCloud))
     }
@@ -87,5 +89,18 @@ final class MailboxCacheTests: XCTestCase {
 
         XCTAssertEqual(try cache.load(account: .iCloud, identity: "first@icloud.com"), [first])
         XCTAssertEqual(try cache.load(account: .iCloud, identity: "second@icloud.com"), [second])
+    }
+
+    func testReconcilesRemovedMessagesAcrossStableShards() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = MailboxCache(directoryURL: directory)
+        let first = message(subject: "Keep")
+        let second = message(providerID: "uid-77", subject: "Remove")
+
+        try cache.save([first, second], account: .iCloud)
+        try cache.save([first], account: .iCloud)
+
+        XCTAssertEqual(try cache.load(account: .iCloud), [first])
     }
 }
