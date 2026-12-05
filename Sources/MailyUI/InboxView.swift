@@ -573,32 +573,42 @@ public struct InboxView: View {
     }
 
     private var bottomNavigation: some View {
-        HStack {
-            navigationItem("tray.full.fill", title: "Inbox", selected: true)
-            Spacer()
-            Button { isDraftsPresented = true } label: {
-                navigationItem("doc.text", title: "Drafts")
+        HStack(spacing: 0) {
+            navigationButton("tray.full.fill", title: "Inbox", selected: true) {}
+            Spacer(minLength: 8)
+            navigationButton("doc.text", title: "Drafts") { isDraftsPresented = true }
+            Spacer(minLength: 8)
+            navigationButton(isSearchPresented ? "xmark" : "magnifyingglass", title: "Search") {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isSearchPresented.toggle()
+                    if !isSearchPresented { searchQuery = "" }
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open drafts")
-            Spacer()
-            navigationItem("clock", title: "Later")
-            Spacer()
-            navigationItem("folder", title: "Folders")
-            Spacer()
-            Button { isAccountSettingsPresented = true } label: {
-                navigationItem("slider.horizontal.3", title: "More")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("More settings")
+            Spacer(minLength: 8)
+            navigationButton("slider.horizontal.3", title: "Settings") { isAccountSettingsPresented = true }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 13)
+        .padding(.horizontal, 30)
+        .padding(.top, 11)
         .padding(.bottom, 10)
         .background(MailyPalette.paper)
         .overlay(alignment: .top) {
             Rectangle().fill(MailyPalette.rule).frame(height: 0.5)
         }
+    }
+
+    private func navigationButton(
+        _ symbol: String,
+        title: String,
+        selected: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            navigationItem(symbol, title: title, selected: selected)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func navigationItem(_ symbol: String, title: String, selected: Bool = false) -> some View {
