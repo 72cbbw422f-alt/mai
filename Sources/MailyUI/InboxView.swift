@@ -15,6 +15,10 @@ public struct InboxView: View {
     @State private var isDraftsPresented = false
     @State private var isSwipeSettingsPresented = false
     @State private var isAccountSettingsPresented = false
+    @State private var isLaterPresented = false
+    @State private var snoozedMessages: [SnoozedMail] = []
+    @AppStorage("maily.snoozedMessages.v1") private var snoozedMessagesJSON = ""
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("maily.accountIdentities.v1") private var accountIdentityJSON = ""
     @AppStorage("maily.gmail.oauth.clientID") private var gmailClientID = ""
     @AppStorage("maily.gmail.oauth.redirectURI") private var gmailRedirectURI = ""
@@ -263,6 +267,8 @@ public struct InboxView: View {
             .onAppear {
                 loadSwipeConfigurations()
                 loadAccountIdentities()
+                loadSnoozedMessages()
+                wakeDueSnoozedMessages()
                 Task {
                     await restoreGmailInboxIfConnected()
                     await restoreICloudInboxIfConnected()
@@ -273,6 +279,21 @@ public struct InboxView: View {
             }
             .onChange(of: accountIdentities) { _, newValue in
                 saveAccountIdentities(newValue)
+            }
+            .onChange(of: snoozedMessages) { _, newValue in
+                saveSnoozedMessages(newValue)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { wakeDueSnoozedMessages() }
+            }
+            .sheet(isPresented: $isLaterPresented) {
+                LaterView(
+                    messages: snoozedMessages,
+                    onRestore: restoreSnoozedMessage,
+                    onClose: { isLaterPresented = false }
+                )
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
             }
     }
 
@@ -578,6 +599,8 @@ public struct InboxView: View {
             Spacer(minLength: 8)
             navigationButton("doc.text", title: "Drafts") { isDraftsPresented = true }
             Spacer(minLength: 8)
+            navigationButton("clock", title: "Later", badge: snoozedMessages.count) { isLaterPresented = true }
+            Spacer(minLength: 8)
             navigationButton(isSearchPresented ? "xmark" : "magnifyingglass", title: "Search") {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     isSearchPresented.toggle()
@@ -600,12 +623,27 @@ public struct InboxView: View {
         _ symbol: String,
         title: String,
         selected: Bool = false,
+        badge: Int = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            navigationItem(symbol, title: title, selected: selected)
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
+            VStack(spacing: 5) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 17, weight: selected ? .semibold : .regular))
+                    if badge > 0 {
+                        Circle()
+                            .fill(MailyPalette.vermilion)
+                            .frame(width: 6, height: 6)
+                            .offset(x: 5, y: -3)
+                    }
+                }
+                Text(title)
+                    .font(.system(size: 9, weight: selected ? .bold : .medium))
+            }
+            .foregroundStyle(selected ? MailyPalette.cobalt : MailyPalette.slate)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -698,7 +736,7 @@ public struct InboxView: View {
         if message.account == .gmail, message.providerMessageID != nil {
             switch action {
             case .snooze:
-                applyLocalAction(action, to: message)
+                snoozeMessage(message)
             default:
                 guard let redirect = URL(string: gmailRedirectURI), redirect.scheme != nil, !gmailClientID.isEmpty else {
                     gmailSyncMessage = "Gmail OAuth settings are incomplete"
@@ -743,7 +781,7 @@ public struct InboxView: View {
             undoIndex = nil
         }
         switch action {
-        case .archive, .delete, .snooze:
+        case .archive, .delete:
             if allowsUndo {
                 undoMessage = message
                 undoIndex = index
@@ -762,6 +800,50 @@ public struct InboxView: View {
         case .markImportant:
             messages[index].isImportant.toggle()
         }
+    }
+
+    private func snoozeMessage(_ message: MailMessage) {
+        guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
+        var calendar = Calendar.current
+        calendar.timeZone = .current
+        let todayAtNine = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
+        let wakeAt = todayAtNine > Date()
+            ? todayAtNine
+            : (calendar.date(byAdding: .day, value: 1, to: todayAtNine) ?? Date().addingTimeInterval(86_400))
+        snoozedMessages.removeAll { $0.id == message.id }
+        snoozedMessages.append(SnoozedMail(message: message, wakeAt: wakeAt))
+        messages.remove(at: index)
+    }
+
+    private func restoreSnoozedMessage(_ item: SnoozedMail) {
+        snoozedMessages.removeAll { $0.id == item.id }
+        if !messages.contains(where: { $0.id == item.id }) {
+            messages.append(item.message)
+        }
+    }
+
+    private func wakeDueSnoozedMessages() {
+        let now = Date()
+        let due = snoozedMessages.filter { $0.wakeAt <= now }
+        guard !due.isEmpty else { return }
+        for item in due where !messages.contains(where: { $0.id == item.id }) {
+            messages.append(item.message)
+        }
+        let dueIDs = Set(due.map(\.id))
+        snoozedMessages.removeAll { dueIDs.contains($0.id) }
+    }
+
+    private func loadSnoozedMessages() {
+        guard !snoozedMessagesJSON.isEmpty,
+              let data = snoozedMessagesJSON.data(using: .utf8),
+              let stored = try? JSONDecoder().decode([SnoozedMail].self, from: data) else { return }
+        snoozedMessages = stored
+    }
+
+    private func saveSnoozedMessages(_ items: [SnoozedMail]) {
+        guard let data = try? JSONEncoder().encode(items),
+              let encoded = String(data: data, encoding: .utf8) else { return }
+        snoozedMessagesJSON = encoded
     }
 
     private func restoreLastMessage() {
