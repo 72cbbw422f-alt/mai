@@ -39,14 +39,6 @@ public struct InboxView: View {
 
     public init() {}
 
-    private var visibleConversations: [MailConversation] {
-        MailConversation.group(visibleMessages)
-    }
-
-    private var conversationMessageIDs: Set<UUID> {
-        Set(visibleConversations.flatMap { $0.messages.map(\.id) })
-    }
-
     private var unreadMessageCount: Int {
         visibleMessages.filter(\.isUnread).count
     }
@@ -131,13 +123,21 @@ public struct InboxView: View {
     }
 
     private var messageList: some View {
-        ScrollView {
+        // Build the filtered mailbox and thread index once per list evaluation.
+        // Keeping these collections local avoids repeatedly filtering and grouping
+        // the entire mailbox while SwiftUI evaluates individual row content.
+        let filteredMessages = visibleMessages
+        let conversations = MailConversation.group(filteredMessages)
+        let threadedMessageIDs = Set(conversations.flatMap { $0.messages.map(\.id) })
+        let standaloneMessages = filteredMessages.filter { !threadedMessageIDs.contains($0.id) }
+
+        return ScrollView {
             LazyVStack(spacing: 0) {
-                sectionHeader
-                if visibleMessages.isEmpty {
+                sectionHeader(messageCount: filteredMessages.count)
+                if filteredMessages.isEmpty {
                     emptySearchState
                 } else {
-                    ForEach(visibleMessages.filter { !conversationMessageIDs.contains($0.id) }) { message in
+                    ForEach(standaloneMessages) { message in
                         SwipeableMessageRow(
                             message: message,
                             onAction: { action in handle(action, for: message) },
@@ -146,7 +146,7 @@ public struct InboxView: View {
                             swipeConfiguration: swipeConfigurations[message.account] ?? .standard
                         )
                     }
-                    ForEach(visibleConversations) { conversation in
+                    ForEach(conversations) { conversation in
                         ConversationPreviewRow(conversation: conversation) {
                             openConversation(conversation)
                         }
@@ -578,14 +578,14 @@ public struct InboxView: View {
         .background(MailyPalette.paper)
     }
 
-    private var sectionHeader: some View {
+    private func sectionHeader(messageCount: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text("RECENT")
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .tracking(1.5)
                 .foregroundStyle(MailyPalette.slate)
             Spacer()
-            Text("\(visibleMessages.count) MESSAGES")
+            Text("\(messageCount) MESSAGES")
                 .font(.system(size: 9, weight: .semibold, design: .rounded))
                 .tracking(1)
                 .foregroundStyle(MailyPalette.slate)
