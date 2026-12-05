@@ -841,8 +841,11 @@ public struct InboxView: View {
         let now = Date()
         let due = snoozedMessages.filter { $0.wakeAt <= now }
         guard !due.isEmpty else { return }
-        for item in due where !messages.contains(where: { $0.id == item.id }) {
-            messages.append(item.message)
+        for item in due {
+            cancelSnoozeNotification(for: item)
+            if !messages.contains(where: { $0.id == item.id }) {
+                messages.append(item.message)
+            }
         }
         let dueIDs = Set(due.map(\.id))
         snoozedMessages.removeAll { dueIDs.contains($0.id) }
