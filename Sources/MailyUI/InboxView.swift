@@ -799,6 +799,8 @@ public struct InboxView: View {
             messages[index].isFlagged.toggle()
         case .markImportant:
             messages[index].isImportant.toggle()
+        case .snooze:
+            break
         }
     }
 
