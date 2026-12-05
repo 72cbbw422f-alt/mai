@@ -92,10 +92,10 @@ public struct SwipeableMessageRow: View {
                 }
         )
         .confirmationDialog("Bring this message back", isPresented: $isSnoozeOptionsPresented, titleVisibility: .visible) {
-            Button("Later today · 17:00") { onSnooze(dateTodayAt(hour: 17)) }
-            Button("Tomorrow · 09:00") { onSnooze(dateAfterDays(1, hour: 9)) }
-            Button("This weekend · Saturday 09:00") { onSnooze(nextSaturdayAtNine()) }
-            Button("Next week · Monday 09:00") { onSnooze(nextMondayAtNine()) }
+            Button("Later today · 17:00") { onSnooze(SnoozeSchedule.todayAt(hour: 17)) }
+            Button("Tomorrow · 09:00") { onSnooze(SnoozeSchedule.dayAt(hour: 9, offset: 1)) }
+            Button("This weekend · Saturday 09:00") { onSnooze(SnoozeSchedule.nextSaturdayAtNine()) }
+            Button("Next week · Monday 09:00") { onSnooze(SnoozeSchedule.nextMondayAtNine()) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Choose when this message should return to your inbox.")
@@ -120,33 +120,6 @@ public struct SwipeableMessageRow: View {
         }
     }
 
-
-    private func dateTodayAt(hour: Int) -> Date {
-        let calendar = Calendar.current
-        let now = Date()
-        let today = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: now) ?? now
-        return today > now ? today : dateAfterDays(1, hour: 9)
-    }
-
-    private func dateAfterDays(_ days: Int, hour: Int) -> Date {
-        let calendar = Calendar.current
-        let day = calendar.date(byAdding: .day, value: days, to: Date()) ?? Date()
-        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
-    }
-
-    private func nextSaturdayAtNine() -> Date {
-        let calendar = Calendar.current
-        let weekday = calendar.component(.weekday, from: Date())
-        let days = ((7 - weekday + 7) % 7)
-        return dateAfterDays(days == 0 ? 7 : days, hour: 9)
-    }
-
-    private func nextMondayAtNine() -> Date {
-        let calendar = Calendar.current
-        let weekday = calendar.component(.weekday, from: Date())
-        let days = (9 - weekday + 7) % 7
-        return dateAfterDays(days == 0 ? 7 : days, hour: 9)
-    }
 
     private func statusMark(_ title: String, symbol: String, color: Color) -> some View {
         HStack(spacing: 3) {
