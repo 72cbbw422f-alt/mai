@@ -42,6 +42,14 @@ public struct InboxView: View {
         Set(visibleConversations.flatMap { $0.messages.map(\.id) })
     }
 
+    private var unreadMessageCount: Int {
+        visibleMessages.filter(\.isUnread).count
+    }
+
+    private func messageCount(for scope: InboxScope) -> Int {
+        messages.filter { scope.includes($0.account) }.count
+    }
+
     private var visibleMessages: [MailMessage] {
         messages.filter { message in
             guard selectedScope.includes(message.account) else { return false }
@@ -426,10 +434,21 @@ public struct InboxView: View {
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(1.6)
                     .foregroundStyle(MailyPalette.slate)
-                Text("Inbox")
-                    .font(.system(size: 34, weight: .bold, design: .serif))
-                    .tracking(-1.1)
-                    .foregroundStyle(MailyPalette.ink)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("Inbox")
+                        .font(.system(size: 34, weight: .bold, design: .serif))
+                        .tracking(-1.1)
+                        .foregroundStyle(MailyPalette.ink)
+                    if unreadMessageCount > 0 {
+                        Text("\(unreadMessageCount) unread")
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .foregroundStyle(MailyPalette.cobalt)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(MailyPalette.cobalt.opacity(0.08), in: Capsule())
+                            .accessibilityLabel("\(unreadMessageCount) unread messages")
+                    }
+                }
             }
             Spacer()
             Button {
@@ -511,11 +530,16 @@ public struct InboxView: View {
                         selectedScope = scope
                     }
                 } label: {
-                    Text(scope.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(selectedScope == scope ? MailyPalette.porcelain : MailyPalette.ink)
-                        .padding(.horizontal, 15)
-                        .padding(.vertical, 9)
+                    HStack(spacing: 6) {
+                        Text(scope.title)
+                        Text("\(messageCount(for: scope))")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(selectedScope == scope ? MailyPalette.porcelain.opacity(0.72) : MailyPalette.slate)
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(selectedScope == scope ? MailyPalette.porcelain : MailyPalette.ink)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 9)
                         .background(selectedScope == scope ? MailyPalette.ink : Color.clear, in: Capsule())
                         .overlay {
                             Capsule().stroke(selectedScope == scope ? Color.clear : MailyPalette.rule, lineWidth: 1)
