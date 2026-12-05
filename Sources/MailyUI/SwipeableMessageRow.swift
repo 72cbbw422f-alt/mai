@@ -7,19 +7,23 @@ public struct SwipeableMessageRow: View {
     public let message: MailMessage
     public let onAction: (MailSwipeAction) -> Void
     public let onOpen: () -> Void
+    public let onSnooze: (Date) -> Void
     public let swipeConfiguration: MailSwipeConfiguration
 
     @State private var horizontalOffset: CGFloat = 0
+    @State private var isSnoozeOptionsPresented = false
 
     public init(
         message: MailMessage,
         onAction: @escaping (MailSwipeAction) -> Void,
         onOpen: @escaping () -> Void = {},
+        onSnooze: @escaping (Date) -> Void = { _ in },
         swipeConfiguration: MailSwipeConfiguration = .standard
     ) {
         self.message = message
         self.onAction = onAction
         self.onOpen = onOpen
+        self.onSnooze = onSnooze
         self.swipeConfiguration = swipeConfiguration
     }
 
@@ -79,10 +83,23 @@ public struct SwipeableMessageRow: View {
                         #if canImport(UIKit)
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         #endif
-                        onAction(action)
+                        if action == .snooze {
+                            isSnoozeOptionsPresented = true
+                        } else {
+                            onAction(action)
+                        }
                     }
                 }
         )
+        .confirmationDialog("Bring this message back", isPresented: $isSnoozeOptionsPresented, titleVisibility: .visible) {
+            Button("Later today · 17:00") { onSnooze(dateTodayAt(hour: 17)) }
+            Button("Tomorrow · 09:00") { onSnooze(dateAfterDays(1, hour: 9)) }
+            Button("This weekend · Saturday 09:00") { onSnooze(nextSaturdayAtNine()) }
+            Button("Next week · Monday 09:00") { onSnooze(nextMondayAtNine()) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Choose when this message should return to your inbox.")
+        }
         .accessibilityElement(children: .combine)
         .accessibilityHint("Tap to open. Swipe left to archive or delete. Swipe right to change read status or snooze.")
     }
@@ -101,6 +118,34 @@ public struct SwipeableMessageRow: View {
             .frame(width: 76)
             .transition(.opacity)
         }
+    }
+
+
+    private func dateTodayAt(hour: Int) -> Date {
+        let calendar = Calendar.current
+        let now = Date()
+        let today = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: now) ?? now
+        return today > now ? today : dateAfterDays(1, hour: 9)
+    }
+
+    private func dateAfterDays(_ days: Int, hour: Int) -> Date {
+        let calendar = Calendar.current
+        let day = calendar.date(byAdding: .day, value: days, to: Date()) ?? Date()
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+    }
+
+    private func nextSaturdayAtNine() -> Date {
+        let calendar = Calendar.current
+        let weekday = calendar.component(.weekday, from: Date())
+        let days = ((7 - weekday + 7) % 7)
+        return dateAfterDays(days == 0 ? 7 : days, hour: 9)
+    }
+
+    private func nextMondayAtNine() -> Date {
+        let calendar = Calendar.current
+        let weekday = calendar.component(.weekday, from: Date())
+        let days = (9 - weekday + 7) % 7
+        return dateAfterDays(days == 0 ? 7 : days, hour: 9)
     }
 
     private func statusMark(_ title: String, symbol: String, color: Color) -> some View {
