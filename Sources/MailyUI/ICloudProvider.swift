@@ -69,7 +69,7 @@ public struct ICloudProvider: MailProvider {
         let recentUIDs = Array(uids.filter { !existingProviderIDs.contains($0) }.suffix(100).reversed())
         // Only refresh flags for messages already represented locally and the
         // newest messages downloaded below, rather than every UID in the mailbox.
-        let flagUIDs = Array(existingProviderIDs.intersection(serverUIDs)).union(recentUIDs).sorted()
+        let flagUIDs = Array(existingProviderIDs.intersection(serverUIDs).union(recentUIDs)).sorted()
         let messageFlags = try await client.fetchInboxFlags(uids: flagUIDs)
         var messages: [MailMessage] = []
         messages.reserveCapacity(recentUIDs.count)
