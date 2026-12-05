@@ -34,9 +34,8 @@ public struct LaterView: View {
                 }
             }
             .navigationTitle("Later")
-            .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .automatic) {
                     Button("Done", action: onClose)
                         .foregroundStyle(MailyPalette.cobalt)
                 }
