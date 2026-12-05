@@ -259,7 +259,7 @@ public struct InboxView: View {
                     onGmailConnected: { _ in Task { await refreshGmailInbox() } },
                     onGmailDisconnected: {
                         messages.removeAll { $0.account == .gmail }
-                        try? MailboxCache().remove(account: .gmail)
+                        try? MailboxCache().remove(account: .gmail, identity: accountIdentities[.gmail] ?? "")
                         gmailSyncMessage = "Gmail disconnected"
                     }
                 )
@@ -292,7 +292,7 @@ public struct InboxView: View {
                 guard hasRestoredMailboxCache else { return }
                 let cache = MailboxCache()
                 for account in MailAccount.allCases {
-                    try? cache.save(newValue, account: account)
+                    try? cache.save(newValue, account: account, identity: accountIdentities[account] ?? "")
                 }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -315,7 +315,8 @@ public struct InboxView: View {
     private func restoreMailboxCache() {
         let cache = MailboxCache()
         for account in MailAccount.allCases {
-            guard let cached = try? cache.load(account: account), !cached.isEmpty else { continue }
+            let identity = accountIdentities[account] ?? ""
+            guard let cached = try? cache.load(account: account, identity: identity), !cached.isEmpty else { continue }
             messages.removeAll { $0.account == account }
             messages.append(contentsOf: cached)
         }
