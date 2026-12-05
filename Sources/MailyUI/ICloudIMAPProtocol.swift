@@ -8,6 +8,7 @@ public enum ICloudIMAPProtocol {
         case login(username: String, password: String)
         case selectInbox
         case uidSearchAll
+        case uidSearchFrom(uid: String)
         case uidFetchFlagsAll
         case uidFetchFlags(uids: [String])
         case uidStoreFlag(uid: String, flag: ICloudStoreFlag, enabled: Bool)
@@ -32,6 +33,11 @@ public enum ICloudIMAPProtocol {
             line = "SELECT INBOX"
         case .uidSearchAll:
             line = "UID SEARCH ALL"
+        case let .uidSearchFrom(uid):
+            guard !uid.isEmpty, uid.unicodeScalars.allSatisfy({ (48...57).contains(Int($0.value)) }) else {
+                throw ICloudIMAPError.invalidCommand
+            }
+            line = "UID SEARCH UID " + uid + ":*"
         case .uidFetchFlagsAll:
             line = "UID FETCH 1:* (UID FLAGS)"
         case let .uidFetchFlags(uids):
