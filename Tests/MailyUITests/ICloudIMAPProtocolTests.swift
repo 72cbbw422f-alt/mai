@@ -13,7 +13,7 @@ final class ICloudIMAPProtocolTests: XCTestCase {
     func testEncodesTargetedFlagFetchAndRejectsInvalidUIDs() throws {
         XCTAssertEqual(
             try ICloudIMAPProtocol.encode(.uidFetchFlags(uids: ["12", "34", "56"]), tag: "A015"),
-            "A015 UID FETCH 12,34,56 (UID FLAGS)\\r\\n"
+            "A015 UID FETCH 12,34,56 (UID FLAGS)\r\n"
         )
         XCTAssertThrowsError(
             try ICloudIMAPProtocol.encode(.uidFetchFlags(uids: ["12", "34; LOGOUT"]), tag: "A016")
